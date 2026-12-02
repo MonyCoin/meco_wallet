@@ -5,7 +5,7 @@ import bs58 from 'bs58';
 import { Buffer } from 'buffer';
 import { default as heliusService } from './heliusService';
 import { svcError } from './svcError';
-import { IMPACT_GUARD_MINTS, IMPACT_BLOCK_PCT } from './guardedTokens';
+import { GUARDED_MINTS, IMPACT_BLOCK_PCT } from './guardedTokens';
 import { v2Quote, executeV2Swap, sendServiceFee, markV2Only, isV2Only } from './jupiterV2';
 
 const FEE_COLLECTOR_ADDRESS = 'BkaJsFAJKPQZgreBFLrY2pPUi44fTJzXhmeBc8LeuF5W';
@@ -190,14 +190,20 @@ async function executeVersionedTx(swapTxBase64, keypair, connection, walletPubli
 
 // ─── Market Swap ✅ ────────────────────────────────────────────────────────────
 export async function executeMarketSwap({
-  inputMint, outputMint, amount, walletPublicKey, activeIndex,
+  inputMint, outputMint, amount, walletPublicKey, activeIndex, acceptHighImpact = false,
 }) {
   const keypair    = await getKeypair(activeIndex);
   const connection = await getConnection();
   const quote      = await getQuote(inputMint, outputMint, amount);
-  if ((IMPACT_GUARD_MINTS.includes(inputMint) || IMPACT_GUARD_MINTS.includes(outputMint))
-      && parseFloat(quote.priceImpactPct || 0) * 100 > IMPACT_BLOCK_PCT) {
+  const impactPct = parseFloat(quote.priceImpactPct || 0) * 100;
+  if ((GUARDED_MINTS.includes(inputMint) || GUARDED_MINTS.includes(outputMint))
+      && impactPct > IMPACT_BLOCK_PCT) {
     throw new Error('PRICE_IMPACT_TOO_HIGH');
+  }
+  // MECO: لا منع — تأكيد صريح من المستخدم عند تأثير > 5% أو تعذّر القياس
+  if ((inputMint === MECO_MINT || outputMint === MECO_MINT) && !acceptHighImpact
+      && (quote._impactUnknown || impactPct > IMPACT_BLOCK_PCT)) {
+    throw new Error(`PRICE_IMPACT_CONFIRM:${quote._impactUnknown ? 'unknown' : impactPct.toFixed(2)}`);
   }
   if (quote._v2) {
     const userPubKey = new web3.PublicKey(walletPublicKey);

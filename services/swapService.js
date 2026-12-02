@@ -7,7 +7,7 @@ import { getSolBalance, getTokenBalance } from './heliusService';
 import { default as heliusService } from './heliusService';
 import { svcError, svcText } from './svcError';
 import { toBaseUnits } from './pureHelpers';
-import { GUARDED_TOKENS, GUARDED_SYMBOLS, IMPACT_GUARD_MINTS, IMPACT_BLOCK_PCT } from './guardedTokens';
+import { GUARDED_TOKENS, GUARDED_SYMBOLS, GUARDED_MINTS, IMPACT_BLOCK_PCT } from './guardedTokens';
 import { v2Quote, executeV2Swap, sendServiceFee, markV2Only, isV2Only } from './jupiterV2';
 
 // ─── TOKEN_MINTS ──────────────────────────────────────────────────────────────
@@ -346,8 +346,8 @@ export async function executeSwap(
         slippageBps,
       );
 
-      // حماية احتياطية: أوقف التنفيذ إن كان التأثير السعري > 5% لعملة إضافية
-      const guardedPair = IMPACT_GUARD_MINTS.includes(TOKEN_MINTS[inputSymbol]) || IMPACT_GUARD_MINTS.includes(TOKEN_MINTS[outputSymbol]);
+      // حماية احتياطية: أوقف التنفيذ إن كان التأثير السعري > 5% لعملة إضافية (MECO يُترك للمستخدم بعد تأكيد صريح في الواجهة)
+      const guardedPair = GUARDED_MINTS.includes(TOKEN_MINTS[inputSymbol]) || GUARDED_MINTS.includes(TOKEN_MINTS[outputSymbol]);
       if (guardedPair && parseFloat(quote.priceImpactPct || 0) * 100 > IMPACT_BLOCK_PCT) {
         return { success: false, error: 'PRICE_IMPACT_TOO_HIGH' };
       }
@@ -459,6 +459,7 @@ export async function getSwapRate(inputSymbol, outputSymbol, amount) {
       rate,
       outputAmount,
       priceImpact,
+      impactUnknown: !!quote._impactUnknown,
       marketInfos: quote.routePlan?.map(r => ({
         percent: r.portionBps ? r.portionBps / 100 : 100,
         label:   r.swapInfo?.label || 'Direct',

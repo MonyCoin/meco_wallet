@@ -238,6 +238,12 @@ export default function TradeExecutionScreen() {
         text: t('confirm'),
         onPress: async () => {
           if (!(await requireAuth())) return;
+          await runExecute(false);
+        },
+      },
+    ]);
+
+    async function runExecute(acceptHighImpact) {
           try {
             setExecuting(true);
 
@@ -247,6 +253,7 @@ export default function TradeExecutionScreen() {
               amount:      rawIn,
               walletPublicKey,
               activeIndex: activeAccountIndex,
+              acceptHighImpact,
             });
 
             await addNotification({
@@ -277,13 +284,25 @@ export default function TradeExecutionScreen() {
               [{ text: t('ok'), onPress: () => navigation.goBack() }]
             );
           } catch (e) {
-            Alert.alert(t('error'), getFriendlyError(e?.message));
+            const m = (e?.message || '').toString();
+            if (m.startsWith('PRICE_IMPACT_CONFIRM:')) {
+              // MECO: تأثير مرتفع → لا منع، تأكيد صريح من المستخدم
+              const impact = m.split(':')[1];
+              Alert.alert(
+                t('impact_confirm_title'),
+                impact === 'unknown' ? t('impact_confirm_unknown') : t('impact_confirm_body', { impact }),
+                [
+                  { text: t('cancel'), style: 'cancel' },
+                  { text: t('impact_confirm_check'), style: 'destructive', onPress: () => runExecute(true) },
+                ],
+              );
+            } else {
+              Alert.alert(t('error'), getFriendlyError(m));
+            }
           } finally {
             setExecuting(false);
           }
-        },
-      },
-    ]);
+    }
   };
 
   // ── عرض ────────────────────────────────────────────────────────

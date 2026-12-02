@@ -53,20 +53,23 @@ async function measureImpactPct(inputMint, outputMint, amount, slippageBps, full
     const pProbe = Number(probe.outAmount) / probeAmt;
     return Math.max(0, (1 - pFull / pProbe) * 100);
   } catch (_) {
-    return IMPACT_BLOCK_PCT + 1;   // تعذّر القياس → نحجب (الأمان أولاً)
+    return null;   // تعذّر القياس → تعلَّم النتيجة (_impactUnknown) والواجهة تطلب تأكيداً صريحاً
   }
 }
 
 // يعيد كائناً بصيغة عرض السعر المعتاد، مع علامة _v2
 export async function v2Quote(inputMint, outputMint, amount, slippageBps = 100) {
   const order  = await fetchV2Order({ inputMint, outputMint, amount: String(amount), slippageBps });
-  const impact = await measureImpactPct(inputMint, outputMint, amount, slippageBps, order);
+  const measured = await measureImpactPct(inputMint, outputMint, amount, slippageBps, order);
+  const impactUnknown = measured === null;
+  const impact = impactUnknown ? IMPACT_BLOCK_PCT + 1 : measured;
   return {
     inAmount:       String(order.inAmount || amount),
     outAmount:      String(order.outAmount),
     priceImpactPct: String(impact / 100),   // نسبة عشرية مثل المسار العادي
     routePlan:      [{ portionBps: 10000, swapInfo: { label: order.router || 'Jupiter' } }],
     _v2:            true,
+    _impactUnknown: impactUnknown,
     _slippageBps:   slippageBps,
   };
 }

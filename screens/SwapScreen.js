@@ -15,7 +15,7 @@ import { requireAuth } from '../services/appLock';
 import * as SwapAPI from '../services/swapService';
 import NetInfo from '@react-native-community/netinfo';
 import { CORE_TOKENS, getSolPriceUsd, ensureTokenImages } from '../services/jupiterMarketService';
-import { IMPACT_GUARD_SYMBOLS } from '../services/guardedTokens';
+import { GUARDED_SYMBOLS } from '../services/guardedTokens';
 import { getSolBalance, getTokenAccounts } from '../services/heliusService';
 import { addNotification, NOTIF_TYPES } from '../services/notificationsService';
 
@@ -79,6 +79,8 @@ export default function SwapScreen() {
   const [toAmount,         setToAmount]         = useState('');
   const [rate,             setRate]             = useState(null);
   const [priceImpact,      setPriceImpact]      = useState(0);
+  const [impactUnknown,    setImpactUnknown]    = useState(false);
+  const [riskAccepted,     setRiskAccepted]     = useState(false);
   const [loading,          setLoading]          = useState(false);
   const [quoteLoading,     setQuoteLoading]     = useState(false);
   const [balances,         setBalances]         = useState({});
@@ -195,6 +197,8 @@ export default function SwapScreen() {
       setToAmount(result.outputAmount.toFixed(6));
       setRate(result.rate);
       setPriceImpact(result.priceImpact);
+      setImpactUnknown(!!result.impactUnknown);
+      setRiskAccepted(false);
     } catch (err) {
       const msg = err.message || '';
       if (msg.includes('Network') || msg.includes('Timeout') || msg.includes('fetch')) {
@@ -220,15 +224,20 @@ export default function SwapScreen() {
   }, [fromAmount, fromToken, toToken]);
 
   // حارس التأثير السعري للعملات المغلّفة: تحذير فوق 2%، وإيقاف التنفيذ فوق 5%
-  const isWrappedSwap  = IMPACT_GUARD_SYMBOLS.includes(fromToken.symbol) || IMPACT_GUARD_SYMBOLS.includes(toToken.symbol);
-  const impactWarn     = isWrappedSwap && priceImpact > 2 && priceImpact <= 5;
+  const isWrappedSwap  = GUARDED_SYMBOLS.includes(fromToken.symbol) || GUARDED_SYMBOLS.includes(toToken.symbol);
+  const isMecoSwap     = !isWrappedSwap && (fromToken.symbol === 'MECO' || toToken.symbol === 'MECO');
+  const impactWarn     = (isWrappedSwap || isMecoSwap) && priceImpact > 2 && priceImpact <= 5 && !impactUnknown;
   const impactBlocked  = isWrappedSwap && priceImpact > 5;
+  // MECO: لا منع — تأكيد صريح عند تأثير > 5% أو تعذّر القياس
+  const impactConfirm  = isMecoSwap && (priceImpact > 5 || impactUnknown) && !!toAmount;
+  const confirmPending = impactConfirm && !riskAccepted;
 
   const handleSwap = async () => {
     if (impactBlocked) {
       Alert.alert(t('error'), t('wrapped_impact_block'));
       return;
     }
+    if (confirmPending) return;
     if (!fromAmount || parseFloat(fromAmount) <= 0) {
       Alert.alert(t('error'), t('swap_enter_amount'));
       return;
@@ -322,6 +331,8 @@ export default function SwapScreen() {
                         setToAmount('');
                         setRate(null);
                         setPriceImpact(0);
+                        setImpactUnknown(false);
+                        setRiskAccepted(false);
                       },
                     },
                   ],
@@ -358,6 +369,8 @@ export default function SwapScreen() {
     setToAmount('');
     setRate(null);
     setPriceImpact(0);
+    setImpactUnknown(false);
+    setRiskAccepted(false);
     setErrorMsg('');
     setErrorType(ERROR_TYPE.NONE);
   };
@@ -598,6 +611,29 @@ export default function SwapScreen() {
                 </View>
               )}
 
+              {impactConfirm && (
+                <View style={{ borderWidth: 1, borderColor: colors.error + '55', backgroundColor: colors.error + '1A', borderRadius: 14, padding: 12, marginTop: 6, marginBottom: 6 }}>
+                  <Text style={{ color: colors.error, fontSize: 13, fontWeight: '800', marginBottom: 6 }}>
+                    {t('impact_confirm_title')}
+                  </Text>
+                  <Text style={{ color: colors.text, fontSize: 12, lineHeight: 20 }}>
+                    {impactUnknown ? t('impact_confirm_unknown') : t('impact_confirm_body', { impact: priceImpact.toFixed(2) })}
+                  </Text>
+                  <TouchableOpacity
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}
+                    onPress={() => setRiskAccepted(v => !v)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: colors.error, backgroundColor: riskAccepted ? colors.error : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                      {riskAccepted && <Ionicons name="checkmark" size={14} color="#FFF" />}
+                    </View>
+                    <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700', flex: 1 }}>
+                      {t('impact_confirm_check')}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
               {(impactWarn || impactBlocked) && (
                 <Text style={{ color: impactBlocked ? colors.error : '#F59E0B', fontSize: 12, lineHeight: 18, marginTop: 4, marginBottom: 4 }}>
                   {impactBlocked ? t('wrapped_impact_block') : t('wrapped_impact_warn', { impact: priceImpact.toFixed(2) })}
@@ -633,11 +669,11 @@ export default function SwapScreen() {
               styles.executeButton,
               {
                 backgroundColor: primaryColor,
-                opacity: (loading || quoteLoading || !fromAmount || isOffline || impactBlocked) ? 0.6 : 1,
+                opacity: (loading || quoteLoading || !fromAmount || isOffline || impactBlocked || confirmPending) ? 0.45 : 1,
               },
             ]}
             onPress={handleSwap}
-            disabled={loading || quoteLoading || !fromAmount || isOffline || impactBlocked}
+            disabled={loading || quoteLoading || !fromAmount || isOffline || impactBlocked || confirmPending}
             activeOpacity={0.8}
           >
             {loading ? (
