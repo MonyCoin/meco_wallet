@@ -9,6 +9,12 @@
         "buildType": "apk"
       },
       "channel": "production"
+    },
+    "play": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "channel": "production"
     }
   },
   "submit": {

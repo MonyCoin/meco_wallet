@@ -2,7 +2,7 @@
   "expo": {
     "name": "meco wallet",
     "slug": "meco_wallet",
-    "version": "1.25.0",
+    "version": "1.26.0",
     "scheme": "meco-wallet",
     "updates": {
       "enabled": true,
@@ -25,7 +25,7 @@
         "backgroundColor": "#000000"
       },
       "package": "com.meco.wallet",
-      "versionCode": 25,
+      "versionCode": 26,
       "permissions": [
         "CAMERA",
         "INTERNET",
