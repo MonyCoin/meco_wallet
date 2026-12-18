@@ -143,3 +143,47 @@ test('buildSiteList: أيقونة بديلة من النطاق', () => {
   assert.equal(l[0].icon, null);
   assert.equal(l[0].fallbackIcon, 'https://www.google.com/s2/favicons?domain=x.io&sz=128');
 });
+
+// ─── فحص أمان العملة ─────────────────────────────────────────────
+const { classifyMintSafety, topHoldersPct } = require('../services/pureHelpers');
+
+test('classifyMintSafety: صلاحيات ملغاة = clean', () => {
+  const r = classifyMintSafety({ mintAuthority: null, freezeAuthority: null }, false);
+  assert.equal(r.verdict, 'clean');
+  assert.equal(r.mintActive, false);
+  assert.equal(r.freezeActive, false);
+});
+
+test('classifyMintSafety: صلاحية إصدار أو تجميد فعّالة في عملة غير مدرجة = danger', () => {
+  assert.equal(classifyMintSafety({ mintAuthority: 'A', freezeAuthority: null }, false).verdict, 'danger');
+  assert.equal(classifyMintSafety({ mintAuthority: null, freezeAuthority: 'B' }, false).verdict, 'danger');
+});
+
+test('classifyMintSafety: العملة المدرجة (مثل USDC) بصلاحيات = listed وليست danger', () => {
+  assert.equal(classifyMintSafety({ mintAuthority: 'A', freezeAuthority: 'B' }, true).verdict, 'listed');
+});
+
+test('classifyMintSafety: إضافات Token-2022 الخطرة تُحتسب (permanentDelegate / transferHook)', () => {
+  const r = classifyMintSafety({ mintAuthority: null, freezeAuthority: null, extensions: [{ extension: 'permanentDelegate' }, { extension: 'metadataPointer' }] }, false);
+  assert.equal(r.verdict, 'danger');
+  assert.deepEqual(r.riskyExt, ['permanentDelegate']);
+  assert.equal(classifyMintSafety({ extensions: [{ extension: 'metadataPointer' }] }, false).verdict, 'clean');
+});
+
+test('classifyMintSafety: مدخلات فارغة لا تنهار', () => {
+  assert.equal(classifyMintSafety(null, false).verdict, 'clean');
+  assert.equal(classifyMintSafety(undefined, true).verdict, 'clean');
+});
+
+test('topHoldersPct: أكبر 10 حسابات فقط من المعروض', () => {
+  assert.equal(topHoldersPct(['500', '200', '100'], '1000'), 80);
+  const amts = Array.from({ length: 15 }, () => '10');
+  assert.equal(topHoldersPct(amts, '1000'), 10);          // 10 حسابات × 10 من 1000
+  assert.equal(topHoldersPct(['1'], '3'), 33.33);
+});
+
+test('topHoldersPct: معروض صفر أو مدخلات سيئة تُرجع null', () => {
+  assert.equal(topHoldersPct(['1'], '0'), null);
+  assert.equal(topHoldersPct(['x'], '10'), null);
+  assert.equal(topHoldersPct(null, '10'), null);
+});

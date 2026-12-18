@@ -17,6 +17,7 @@ import { getFullChartData } from '../services/priceChartService';
 import { getSolBalance, getTokenBalance } from '../services/heliusService';
 import { CORE_TOKENS } from '../services/jupiterMarketService';
 import { WRAPPED_BY_COINGECKO_ID, GUARDED_TOKENS } from '../services/guardedTokens';
+import TokenSafetyCard from '../components/TokenSafetyCard';
 
 const { width } = Dimensions.get('window');
 const WATCHLIST_KEY = '@meco_watchlist';
@@ -537,6 +538,9 @@ export default function TokenDetailsScreen() {
             </View>
           </View>
         )}
+
+        {/* ── فحص أمان العملة (عملات سولانا فقط) ── */}
+        {!!token.mint && !token.isExternal && <TokenSafetyCard mint={token.mint} variant="card" />}
 
         {/* ── عنوان العقد (غير معروض للعملات الخارجية) ── */}
         {token.mint && !token.isExternal && (

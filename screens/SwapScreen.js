@@ -16,6 +16,7 @@ import * as SwapAPI from '../services/swapService';
 import NetInfo from '@react-native-community/netinfo';
 import { CORE_TOKENS, getSolPriceUsd, ensureTokenImages } from '../services/jupiterMarketService';
 import { GUARDED_SYMBOLS } from '../services/guardedTokens';
+import TokenSafetyCard from '../components/TokenSafetyCard';
 import { getSolBalance, getTokenAccounts } from '../services/heliusService';
 import { addNotification, NOTIF_TYPES } from '../services/notificationsService';
 
@@ -633,6 +634,8 @@ export default function SwapScreen() {
                   </TouchableOpacity>
                 </View>
               )}
+
+              {!!toToken.mint && <TokenSafetyCard mint={toToken.mint} variant="strip" />}
 
               {(impactWarn || impactBlocked) && (
                 <Text style={{ color: impactBlocked ? colors.error : '#F59E0B', fontSize: 12, lineHeight: 18, marginTop: 4, marginBottom: 4 }}>

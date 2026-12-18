@@ -109,4 +109,35 @@ function buildSiteList(sessions) {
   return out.sort((a, b) => String(a.name).localeCompare(String(b.name)));
 }
 
-module.exports = { resolveSiteIcon, buildSiteList, toBaseUnits, friendlySendError, sessionAccounts, sessionMatchesActive, readVerify, extractWcUri };
+// ─── فحص أمان العملة (دوال نقية) ────────────────────────────────────────────
+// إضافات Token-2022 التي تعطي جهة خارجية سيطرة على أرصدة الحاملين
+const RISKY_EXTENSIONS = ['permanentDelegate', 'transferHook'];
+
+// يقرأ حقول حساب العملة (mint) المُحلَّلة ويُرجع الحكم:
+//  clean  = لا صلاحية إصدار ولا تجميد ولا إضافات خطرة
+//  listed = توجد صلاحيات لكن العملة مدرجة ومراجَعة داخل التطبيق (مثل USDC/USDT والعملات المغلّفة)
+//  danger = توجد صلاحيات وعملة غير مدرجة
+function classifyMintSafety(info, listed) {
+  const i = info || {};
+  const mintActive   = !!i.mintAuthority;
+  const freezeActive = !!i.freezeAuthority;
+  const exts = Array.isArray(i.extensions) ? i.extensions : [];
+  const riskyExt = exts.map(e => e && e.extension).filter(n => RISKY_EXTENSIONS.includes(n));
+  const anyActive = mintActive || freezeActive || riskyExt.length > 0;
+  const verdict = !anyActive ? 'clean' : (listed ? 'listed' : 'danger');
+  return { verdict, mintActive, freezeActive, riskyExt };
+}
+
+// نسبة ما يملكه أكبر n حسابات من المعروض (٪ بخانتين عشريتين). تُرجع null إن تعذّر الحساب.
+function topHoldersPct(amounts, supply, n = 10) {
+  try {
+    const sup = BigInt(String(supply));
+    if (sup <= 0n || !Array.isArray(amounts)) return null;
+    const top = amounts.map(a => BigInt(String(a))).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)).slice(0, n);
+    const sum = top.reduce((a, b) => a + b, 0n);
+    const bp  = (sum * 10000n) / sup;
+    return Math.min(100, Number(bp) / 100);
+  } catch (_) { return null; }
+}
+
+module.exports = { resolveSiteIcon, buildSiteList, toBaseUnits, friendlySendError, sessionAccounts, sessionMatchesActive, readVerify, extractWcUri, classifyMintSafety, topHoldersPct };
