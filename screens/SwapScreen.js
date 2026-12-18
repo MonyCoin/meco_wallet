@@ -595,7 +595,7 @@ export default function SwapScreen() {
                   <Ionicons name="swap-horizontal" size={14} color={colors.textSecondary} />
                   <Text style={[styles.rateLabel, { color: colors.textSecondary }]}>{t('swap_rate')}</Text>
                 </View>
-                <Text style={[styles.rateValue, { color: colors.text }]}>
+                <Text style={[styles.rateValue, { color: colors.text, flex: 1, marginStart: 12, textAlign: 'left' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                   1 {fromToken.symbol} = {rate.toFixed(6)} {toToken.symbol}
                 </Text>
               </View>

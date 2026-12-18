@@ -147,7 +147,7 @@ const S = StyleSheet.create({
   rs:    { color: C.muted, fontSize: 10.5, marginTop: 2 },
   rv:    { fontSize: 13, fontWeight: '700' },
   note:  { color: C.dim, fontSize: 10.5, textAlign: 'center', lineHeight: 17, marginTop: 6 },
-  strip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card2, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, marginTop: 8 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card2, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, marginTop: 8, marginBottom: 12 },
   stripTxt: { flex: 1, fontSize: 12.5 },
   warnBox:  { backgroundColor: '#F59E0B14', borderWidth: 1, borderColor: '#F59E0B55', borderRadius: 12, padding: 12, marginTop: 8 },
   warnTitle:{ color: C.warn, fontSize: 13, fontWeight: '800' },
