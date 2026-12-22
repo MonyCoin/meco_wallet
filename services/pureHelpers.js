@@ -178,4 +178,23 @@ const tokenKindOf = (mint) => TOKEN_KINDS[mint] || null;
 // يُرجع 'issuer' أو 'bridged' فقط (الأنواع التي تستلزم إفصاحاً) وإلا null
 const tokenDisclosureOf = (mint) => { const k = tokenKindOf(mint); return (k === 'issuer' || k === 'bridged') ? k : null; };
 
-module.exports = { TOKEN_KINDS, tokenKindOf, tokenDisclosureOf, resolveSiteIcon, buildSiteList, toBaseUnits, friendlySendError, sessionAccounts, sessionMatchesActive, readVerify, extractWcUri, classifyMintSafety, topHoldersPct };
+// استبدال صفوف العملات العالمية الأصلية (BTC/ETH/BNB/LTC/XRP/ADA) بنسختها المتداولة عندنا (cbBTC/WETH/WBNB/cbLTC/wXRP/cbADA).
+// القاعدة: عملة موثّقة غير أصلية على سولانا ورمزها يختلف عن رمز الصف العالمي. السعر والتغيّر والترتيب تبقى من CoinGecko.
+function swapGlobalRowsForTradable(rows, guarded, core) {
+  const byCg = {};
+  for (const g of guarded || []) if (g.cg && !g.native && !byCg[g.cg]) byCg[g.cg] = g;
+  return (rows || []).map((r) => {
+    const g = byCg[r.id];
+    if (!g || String(r.symbol || '').toUpperCase() === g.symbol.toUpperCase()) return r;
+    const tk = (core || []).find((c) => c.mint === g.mint);
+    if (!tk) return r;
+    return {
+      ...tk, id: r.id, symbol: g.symbol, name: g.name, image: tk.image || null,
+      isExternal: false, type: 'solana_wrapped', coingeckoId: r.id, rank: r.rank,
+      current_price: r.current_price, price_change_percentage_24h: r.price_change_percentage_24h,
+      high: r.high, low: r.low,
+    };
+  });
+}
+
+module.exports = { swapGlobalRowsForTradable, TOKEN_KINDS, tokenKindOf, tokenDisclosureOf, resolveSiteIcon, buildSiteList, toBaseUnits, friendlySendError, sessionAccounts, sessionMatchesActive, readVerify, extractWcUri, classifyMintSafety, topHoldersPct };

@@ -46,3 +46,11 @@ export const WRAPPED_BY_COINGECKO_ID = GUARDED_TOKENS.reduce((acc, t) => {
   if (t.cg) (acc[t.cg] = acc[t.cg] || []).push(t.symbol);
   return acc;
 }, {});
+
+// معرّف CoinGecko لإحصاءات كل عملة موثّقة (القيمة السوقية، الترتيب، العرض...). المغلّفة تتبع سوق أصلها.
+const OWN_CG = { JitoSOL: 'jito-staked-sol', mSOL: 'msol', pSOL: 'phantom-staked-sol' };
+export const CG_ID_BY_MINT = GUARDED_TOKENS.reduce((acc, t) => {
+  const id = t.cg || OWN_CG[t.symbol];
+  if (id) acc[t.mint] = id;
+  return acc;
+}, {});

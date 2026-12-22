@@ -1,7 +1,7 @@
 // tests/pure.test.js — يعمل بأداة Node المدمجة: node --test tests/
 const test   = require('node:test');
 const assert = require('node:assert/strict');
-const {
+const { swapGlobalRowsForTradable,
   toBaseUnits, friendlySendError, sessionMatchesActive, readVerify, extractWcUri, buildSiteList, resolveSiteIcon,
   TOKEN_KINDS, tokenKindOf, tokenDisclosureOf,
 } = require('../services/pureHelpers');
@@ -219,4 +219,34 @@ test('guardedTokens: BTC وETH وBNB تُنفَّذ كل منها على نسخ�
     const n = [...src.matchAll(new RegExp("cg:'" + id + "'", 'g'))].length;
     assert.equal(n, 1, id + ' يجب أن تكون له نسخة واحدة فقط');
   }
+});
+
+test('swapGlobalRowsForTradable: BTC/ETH/BNB/LTC/XRP/ADA تُستبدل بنسخها المتداولة وغيرها يبقى', () => {
+  const guarded = [
+    { symbol: 'cbBTC', mint: 'M1', name: 'Coinbase Wrapped BTC', cg: 'bitcoin' },
+    { symbol: 'WETH',  mint: 'M2', name: 'Wrapped ETH', cg: 'ethereum' },
+    { symbol: 'LINK',  mint: 'M3', name: 'Chainlink', cg: 'chainlink' },
+    { symbol: 'JTO',   mint: 'M4', name: 'Jito', cg: 'jito-governance-token', native: true },
+  ];
+  const core = guarded.map(g => ({ id: 'guarded-' + g.symbol, symbol: g.symbol, mint: g.mint, image: null, swapAvailable: true, guarded: true }));
+  const rows = [
+    { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', rank: 1, current_price: 48435, price_change_percentage_24h: 7.6, image: 'orange.png' },
+    { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', rank: 2, current_price: 1552, price_change_percentage_24h: 4.7, image: 'eth.png' },
+    { id: 'tether', symbol: 'USDT', name: 'Tether', rank: 3, current_price: 1, price_change_percentage_24h: 0 },
+    { id: 'chainlink', symbol: 'LINK', name: 'Chainlink', rank: 9, current_price: 9, price_change_percentage_24h: 1 },
+    { id: 'jito-governance-token', symbol: 'JTO', name: 'Jito', rank: 90, current_price: 1, price_change_percentage_24h: 1 },
+  ];
+  const out = swapGlobalRowsForTradable(rows, guarded, core);
+  assert.equal(out.length, 5);
+  assert.equal(out[0].symbol, 'cbBTC');
+  assert.equal(out[0].mint, 'M1');
+  assert.equal(out[0].current_price, 48435);   // السعر والترتيب من سوق الأصل
+  assert.equal(out[0].rank, 1);
+  assert.equal(out[0].isExternal, false);
+  assert.equal(out[0].image, null);            // لا شعار الأصل البرتقالي
+  assert.equal(out[1].symbol, 'WETH');
+  assert.equal(out[2], rows[2]);               // USDT كما هي
+  assert.equal(out[3], rows[3]);               // LINK نفس الرمز: تبقى صفحة الأصل
+  assert.equal(out[4], rows[4]);               // JTO أصلية على سولانا
+  assert.ok(!out.some(r => r.symbol === 'BTC' || r.symbol === 'ETH'));
 });

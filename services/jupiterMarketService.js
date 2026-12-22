@@ -73,20 +73,20 @@ const fetchDexScreener = async (mints) => {
 };
 
 // ─── شعارات العملات الإضافية ───────────────────────────────────────────────────
-// القاعدة: العملة المغلّفة/المجسّرة تعرض شعار أصلها (BTC/ETH…) كما في شاشة العملات العالمية، فيتطابق الشعار في كل التطبيق.
+// القاعدة: العملة المتداولة تعرض شعارها هي (cbBTC الأزرق مثلاً) من CoinGecko ثم DexScreener، وليس شعار الأصل (BTC البرتقالي).
 // المصدر الأول: CoinGecko (نفس مصدر شاشة العملات العالمية حيث تظهر كل الأيقونات)، والثاني DexScreener.
 // تُخزَّن وتُطبَّق على CORE_TOKENS حتى تظهر الأيقونات في كل الشاشات (التبديل، التداول السريع، المحفظة).
-const IMAGES_KEY = '@meco_token_images_v3';
+const IMAGES_KEY = '@meco_token_images_v4';
 const CG_IMAGE_IDS = {
-  cbBTC: ['bitcoin', 'coinbase-wrapped-btc'], WETH: ['ethereum', 'weth'],
+  cbBTC: ['coinbase-wrapped-btc'], WETH: ['weth'],
   WBNB: ['binancecoin'], LINK: ['chainlink'], UNI: ['uniswap'], AAVE: ['aave'], SHIB: ['shiba-inu'],
   PEPE: ['pepe'], ONDO: ['ondo-finance'], WLD: ['worldcoin-wld'], AVAX: ['avalanche-2'],
   JTO: ['jito-governance-token'], JitoSOL: ['jito-staked-sol'], mSOL: ['msol', 'marinade-staked-sol'],
   PYUSD: ['paypal-usd'], TRUMP: ['official-trump'], FARTCOIN: ['fartcoin'], POPCAT: ['popcat'],
   MEW: ['cat-in-a-dogs-world'],
-  TRX: ['tron'], cbLTC: ['litecoin', 'coinbase-wrapped-ltc'], wXRP: ['ripple', 'wrapped-xrp'],
+  TRX: ['tron'], cbLTC: ['coinbase-wrapped-ltc'], wXRP: ['wrapped-xrp'],
   pSOL: ['phantom-staked-sol'], KMNO: ['kamino'],
-  DOGE: ['dogecoin'], cbADA: ['cardano', 'coinbase-wrapped-ada'],
+  DOGE: ['dogecoin'], cbADA: ['coinbase-wrapped-ada'],
 };
 // مصدر الشعار الواحد للعملات الموثّقة: عنوان العقد ← الرابط
 const IMG_BY_MINT = {};

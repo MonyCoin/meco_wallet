@@ -1,5 +1,9 @@
 // services/globalCoinsService.js
 // قوائم العملات العالمية من CoinGecko (طلب مخزّن مؤقتاً يُشارَك بين شاشة السوق وشاشة الأسواق العالمية).
+import { GUARDED_TOKENS } from './guardedTokens';
+import { CORE_TOKENS } from './jupiterMarketService';
+import { swapGlobalRowsForTradable } from './pureHelpers';
+
 const CACHE_MS = 60000;
 const CACHE = {};      // key -> { rows, ts }
 const PENDING = {};    // key -> Promise (يمنع تكرار الطلب نفسه في وقت واحد)
@@ -52,7 +56,7 @@ export async function fetchCoinsMarkets(category = 'all', perPage = 150, force =
         clearTimeout(timer);
       }
       if (!Array.isArray(json)) throw new Error('bad response');
-      const rows = json.map(toAsset);
+      const rows = swapGlobalRowsForTradable(json.map(toAsset), GUARDED_TOKENS, CORE_TOKENS);
       CACHE[key] = { rows, ts: Date.now() };
       return rows;
     } finally {

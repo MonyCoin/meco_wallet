@@ -17,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getFullChartData } from '../services/priceChartService';
 import { getSolBalance, getTokenBalance } from '../services/heliusService';
 import { CORE_TOKENS } from '../services/jupiterMarketService';
-import { WRAPPED_BY_COINGECKO_ID, GUARDED_TOKENS } from '../services/guardedTokens';
+import { WRAPPED_BY_COINGECKO_ID, GUARDED_TOKENS, CG_ID_BY_MINT } from '../services/guardedTokens';
 import TokenSafetyCard, { BridgeNotice } from '../components/TokenSafetyCard';
 
 const { width } = Dimensions.get('window');
@@ -160,7 +160,7 @@ export default function TokenDetailsScreen() {
   };
 
   const fetchCoinMeta = async (symbol) => {
-    const coinId = token.coingeckoId || COINGECKO_IDS[symbol];
+    const coinId = token.coingeckoId || COINGECKO_IDS[symbol] || CG_ID_BY_MINT[token.mint];
     if (!coinId) {
       return {
         description: symbol === 'MECO' ? t('meco_description') : (token.description || ''),

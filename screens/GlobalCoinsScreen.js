@@ -13,7 +13,7 @@ import { useAppStore } from '../store';
 import DirIcon from '../components/DirIcon';
 import { getGlobalMarketData } from '../services/marketOverviewService';
 import { WRAPPED_BY_COINGECKO_ID } from '../services/guardedTokens';
-import { CORE_TOKENS } from '../services/jupiterMarketService';
+import { CORE_TOKENS, ensureTokenImages, resolveTokenImage } from '../services/jupiterMarketService';
 
 // عملات سولانا الأساسية القابلة للتداول (معرّف CoinGecko) — تُعامل كالعملات المغلّفة في الشارة
 const CORE_TRADABLE_IDS = new Set(CORE_TOKENS.filter(tk => tk.swapAvailable && !tk.guarded).map(tk => tk.id));
@@ -67,20 +67,20 @@ const MoverCard = React.memo(({ coin, onPress }) => {
   const up = coin.price_change_percentage_24h >= 0;
   return (
     <TouchableOpacity style={[S.moverCard, { backgroundColor: C.card }]} activeOpacity={0.75} onPress={() => onPress(coin)}>
-      <CoinLogo uri={coin.image} symbol={coin.symbol} size={30} />
+      <CoinLogo uri={resolveTokenImage(coin)} symbol={coin.symbol} size={30} />
       <Text style={[S.moverSym, { color: C.text }]} numberOfLines={1}>{coin.symbol}</Text>
       <Text style={[S.moverPct, { color: up ? C.success : C.error }]}>{fmtPct(coin.price_change_percentage_24h)}</Text>
     </TouchableOpacity>
   );
 });
 
-const CoinRow = React.memo(({ coin, onPress, t }) => {
+const CoinRow = React.memo(({ coin, onPress, t, tick }) => {
   const up = coin.price_change_percentage_24h >= 0;
   const tradable = !!WRAPPED_BY_COINGECKO_ID[coin.id] || CORE_TRADABLE_IDS.has(coin.id);
   return (
     <TouchableOpacity style={S.row} activeOpacity={0.7} onPress={() => onPress(coin)}>
       <Text style={[S.rank, { color: C.muted }]}>{coin.rank || ''}</Text>
-      <CoinLogo uri={coin.image} symbol={coin.symbol} size={36} />
+      <CoinLogo uri={resolveTokenImage(coin)} symbol={coin.symbol} size={36} />
       <View style={S.rowInfo}>
         <Text style={[S.rowSym, { color: C.text }]} numberOfLines={1}>{coin.symbol}</Text>
         <View style={S.rowSubLine}>
@@ -117,6 +117,7 @@ export default function GlobalCoinsScreen() {
   const [visible,    setVisible]    = useState(PAGE_SIZE);
   const [topCoins,   setTopCoins]   = useState([]);
   const [updatedAt,  setUpdatedAt]  = useState(null);
+  const [imgTick,    setImgTick]    = useState(0);   // يُحدَّث بعد تحميل شعارات العملات المتداولة
   const mounted = useRef(true);
   const catRef  = useRef(route.params?.category || 'all');   // الفئة الحالية — لتجاهل ردود الفئات السابقة المتأخرة
 
@@ -142,6 +143,7 @@ export default function GlobalCoinsScreen() {
 
   useEffect(() => {
     mounted.current = true;
+    ensureTokenImages().then(() => { if (mounted.current) setImgTick(n => n + 1); }).catch(() => {});
     return () => { mounted.current = false; };
   }, []);
 
@@ -157,7 +159,9 @@ export default function GlobalCoinsScreen() {
   const onRefresh = useCallback(() => { setRefreshing(true); load(true, cat); }, [load, cat]);
 
   const openCoin = useCallback((coin) => {
-    navigation.navigate('AssetDetails', { asset: coin });
+    // العملة المتداولة (cbBTC...) تفتح صفحتها هي؛ الأصول الأخرى صفحة الأصل
+    if (coin.mint && !String(coin.mint).startsWith('external:') && !coin.isExternal) navigation.navigate('TokenDetails', { token: coin });
+    else navigation.navigate('AssetDetails', { asset: coin });
   }, [navigation]);
 
   const { gainers, losers } = useMemo(() => {
@@ -291,7 +295,7 @@ export default function GlobalCoinsScreen() {
         <FlatList
           data={shown}
           keyExtractor={item => item.id}
-          renderItem={({ item }) => <CoinRow coin={item} onPress={openCoin} t={t} />}
+          renderItem={({ item }) => <CoinRow coin={item} onPress={openCoin} t={t} tick={imgTick} />}
           ListHeaderComponent={Header}
           ListFooterComponent={Footer}
           ListEmptyComponent={
