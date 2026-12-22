@@ -1,8 +1,11 @@
 // services/priceChartService.js
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CORE_TOKENS } from './jupiterMarketService';
 
 const COINGECKO_API   = 'https://api.coingecko.com/api/v3';
-const CACHE_DURATION  = 60000;
+const CACHE_DURATION  = 10 * 60 * 1000;   // 10 دقائق — يقلّل طلبات CoinGecko المجانية (حدّها صغير)
+const BACKOFF_MS      = 30 * 1000;        // بعد فشل/429 لا نعيد الطلب قبل 30 ثانية
+const PERSIST_PREFIX  = '@meco_chart_v1_';
 const FETCH_TIMEOUT   = 8000;
 
 // CoinGecko IDs للعملات الكبرى — MECO غير موجود هنا عمداً
@@ -17,6 +20,40 @@ const COINGECKO_IDS = {
 // العملات المستقرة: مخطط حقيقي من CoinGecko فقط — لا بيانات مولَّدة عند الفشل
 const STABLE   = new Set(['USDT','USDC']);
 const CACHE    = {};
+const PENDING  = {};          // طلبات جارية (منع تكرار نفس الطلب)
+let   cgBlockedUntil = 0;     // فترة هدوء بعد فشل CoinGecko
+
+// آخر نتيجة ناجحة تُحفظ في الجهاز؛ تُعرض عند فشل الشبكة بدل شارت فارغ (بيانات حقيقية سابقة وليست مولَّدة)
+const readPersisted = async (key) => {
+  try { const raw = await AsyncStorage.getItem(PERSIST_PREFIX + key); return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+};
+const writePersisted = (key, entry) => { AsyncStorage.setItem(PERSIST_PREFIX + key, JSON.stringify(entry)).catch(() => {}); };
+
+// يجلب من CoinGecko مع: ذاكرة مؤقتة ← نسخة محفوظة حديثة ← الشبكة ← نسخة قديمة عند الفشل
+async function cgCached(key, url, parse) {
+  const now = Date.now();
+  if (CACHE[key] && now - CACHE[key].ts < CACHE_DURATION) return CACHE[key].data;
+  const saved = await readPersisted(key);
+  if (saved?.data && now - saved.ts < CACHE_DURATION) { CACHE[key] = saved; return saved.data; }
+  const stale = CACHE[key]?.data || saved?.data || null;
+  if (now < cgBlockedUntil) { if (stale) return stale; throw new Error('CG backoff'); }
+  if (PENDING[key]) return PENDING[key];
+  PENDING[key] = (async () => {
+    try {
+      const res = await fetchWT(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = parse(await res.json());
+      const entry = { data, ts: Date.now() };
+      CACHE[key] = entry; writePersisted(key, entry);
+      return data;
+    } catch (e) {
+      cgBlockedUntil = Date.now() + BACKOFF_MS;
+      if (stale) return stale;
+      throw e;
+    } finally { delete PENDING[key]; }
+  })();
+  return PENDING[key];
+}
 
 const fetchWT = (url, ms = FETCH_TIMEOUT) => {
   const ctrl  = new AbortController();
@@ -138,31 +175,25 @@ export async function getOHLCData(symbol, days = 7, mintOverride = null, coinIdO
     return buildOHLCFromGeckoTerminal(symbol, mint, days);
   }
 
-  const key = `cg_${symbol}_${days}`;
+  const key = `cg_${coinId}_${days}`;
   const now = Date.now();
-  if (CACHE[key] && now - CACHE[key].ts < CACHE_DURATION) return CACHE[key].data;
-
   try {
-    const res = await fetchWT(`${COINGECKO_API}/coins/${coinId}/ohlc?vs_currency=usd&days=${days}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const raw = await res.json();
-    if (!Array.isArray(raw) || !raw.length) throw new Error('Empty');
-
-    const data    = raw.map(p => ({ timestamp:p[0], open:p[1], high:p[2], low:p[3], close:p[4] }));
-    const last    = data[data.length-1]?.close || 0;
-    const first   = data[0]?.open || 0;
-    const chg     = first > 0 ? ((last - first)/first)*100 : 0;
-
-    const result = {
-      symbol, days, data,
-      stats:{
-        currentPrice:last, openPrice:first,
-        high:Math.max(...data.map(d=>d.high)), low:Math.min(...data.map(d=>d.low)),
-        periodChange:chg, periodChangeFormatted:fmtChg(chg),
-      },
-      sparklineData: sparkline(data), timestamp:now, isFallback:false,
-    };
-    CACHE[key] = { data:result, ts:now };
+    const result = await cgCached(key, `${COINGECKO_API}/coins/${coinId}/ohlc?vs_currency=usd&days=${days}`, (raw) => {
+      if (!Array.isArray(raw) || !raw.length) throw new Error('Empty');
+      const data  = raw.map(p => ({ timestamp:p[0], open:p[1], high:p[2], low:p[3], close:p[4] }));
+      const last  = data[data.length-1]?.close || 0;
+      const first = data[0]?.open || 0;
+      const chg   = first > 0 ? ((last - first)/first)*100 : 0;
+      return {
+        symbol, days, data,
+        stats:{
+          currentPrice:last, openPrice:first,
+          high:Math.max(...data.map(d=>d.high)), low:Math.min(...data.map(d=>d.low)),
+          periodChange:chg, periodChangeFormatted:fmtChg(chg),
+        },
+        sparklineData: sparkline(data), timestamp:now, isFallback:false,
+      };
+    });
     return result;
   } catch (e) {
     console.warn(`[Chart] CoinGecko failed for ${symbol}, fallback DexScreener:`, e.message);
@@ -177,17 +208,12 @@ export async function getOHLCData(symbol, days = 7, mintOverride = null, coinIdO
 export async function getVolumeData(symbol, days = 7, coinIdOverride = null) {
   const coinId = coinIdOverride || COINGECKO_IDS[symbol];
   if (!coinId) return [];
-  const key = `vol_${symbol}_${days}`;
-  const now = Date.now();
-  if (CACHE[key] && now - CACHE[key].ts < CACHE_DURATION) return CACHE[key].data;
+  const key = `vol_${coinId}_${days}`;
   try {
-    const res = await fetchWT(`${COINGECKO_API}/coins/${coinId}/market_chart?vs_currency=usd&days=${days}&interval=daily`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = await res.json();
-    if (!Array.isArray(body?.total_volumes)) throw new Error('No volume');
-    const vol = body.total_volumes.map(p => ({ timestamp:p[0], volume:p[1] }));
-    CACHE[key] = { data:vol, ts:now };
-    return vol;
+    return await cgCached(key, `${COINGECKO_API}/coins/${coinId}/market_chart?vs_currency=usd&days=${days}&interval=daily`, (body) => {
+      if (!Array.isArray(body?.total_volumes)) throw new Error('No volume');
+      return body.total_volumes.map(p => ({ timestamp:p[0], volume:p[1] }));
+    });
   } catch (_) { return []; }
 }
 

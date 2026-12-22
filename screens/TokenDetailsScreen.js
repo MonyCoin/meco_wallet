@@ -175,6 +175,11 @@ export default function TokenDetailsScreen() {
         maxSupply:symbol==='MECO'?1_000_000_000:0,
       };
     }
+    // ذاكرة مؤقتة 30 دقيقة + آخر نسخة ناجحة محفوظة في الجهاز (حدّ طلبات CoinGecko المجاني صغير)
+    const metaKey = `@meco_coinmeta_v1_${coinId}`;
+    let saved = null;
+    try { saved = JSON.parse((await AsyncStorage.getItem(metaKey)) || 'null'); } catch (_) {}
+    if (saved?.data && Date.now() - saved.ts < 30 * 60 * 1000) return saved.data;
     try {
       const res = await fetchWT(
         `${COINGECKO_API}/coins/${coinId}?localization=false&tickers=false&community_data=false&developer_data=false`
@@ -182,7 +187,7 @@ export default function TokenDetailsScreen() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d  = await res.json();
       const md = d.market_data || {};
-      return {
+      const out = {
         description: d.description?.en || '',
         links: {
           website:  d.links?.homepage?.[0] || null,
@@ -200,9 +205,11 @@ export default function TokenDetailsScreen() {
         supply:   md.circulating_supply        || 0,
         maxSupply:md.max_supply                || 0,
       };
+      AsyncStorage.setItem(metaKey, JSON.stringify({ data: out, ts: Date.now() })).catch(() => {});
+      return out;
     } catch (e) {
       console.warn(`[TokenDetails] Meta failed for ${symbol}:`, e.message);
-      return null;
+      return saved?.data || null;
     }
   };
 
