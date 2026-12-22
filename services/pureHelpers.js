@@ -140,4 +140,43 @@ function topHoldersPct(amounts, supply, n = 10) {
   } catch (_) { return null; }
 }
 
-module.exports = { resolveSiteIcon, buildSiteList, toBaseUnits, friendlySendError, sessionAccounts, sessionMatchesActive, readVerify, extractWcUri, classifyMintSafety, topHoldersPct };
+
+// تصنيف العملات الإضافية حسب مصدرها (إفصاح فقط، لا يغيّر حكم الأمان ولا يمنع أي عملية).
+//  native  = أصلية على سولانا      staked = سيولة مخزّنة (عقد تخزين)
+//  issuer  = مغلّفة من جهة مصدِرة (مثل Coinbase وHex Trust)
+//  bridged = مجسّرة من شبكة أخرى (قيمتها تعتمد على الجسر أو الجهة المصدِرة)
+// أي عملة تُضاف إلى guardedTokens.js يجب أن تُصنَّف هنا (يفحص ذلك اختبار آلي).
+const TOKEN_KINDS = {
+  'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij': 'issuer',   // cbBTC
+  '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh': 'bridged',  // WBTC
+  '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs': 'bridged',  // WETH
+  '9gP2kCy3wA1ctvYWQk75guqXuHfrEomqydHLtcTCqiLa': 'bridged',  // WBNB
+  'LinkhB3afbBKb2EQQu7s7umdZceV3wcvAUJhQAfQ23L': 'bridged',  // LINK
+  'uniHfuPhEQSrtpzXpJZDCSq53yaejKKpNhFUiKoHKHV': 'bridged',  // UNI
+  'AavE1kKKnesPw4MuRJmJ9jZs9QzEE8CPxQ3ViczUDfc1': 'bridged',  // AAVE
+  'shib5gSoVKPjwkXrxRk7SbQFzb2R9rQB3TgQWYX4RwW': 'bridged',  // SHIB
+  'PEPEqnuuCDbBC89p1u9vpnP1KQ2oj1xTcQBsjt9X55m': 'bridged',  // PEPE
+  'ondohH8Vssxiqcy5u6Efi4AYN17KZrzQtv2a91dnrgW': 'bridged',  // ONDO
+  'WLDTE73PPdfFFjhpBz8Yuhvx5N45gvgEgyMXqwa3rFn': 'bridged',  // WLD
+  'avaxGHCq3T7hoxd73oY2KY9hJSTaeMibXvHy5KNzh5D': 'bridged',  // AVAX
+  'jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL': 'native',   // JTO
+  'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn': 'staked',   // JitoSOL
+  'mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So': 'staked',   // mSOL
+  '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo': 'native',   // PYUSD
+  '6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN': 'native',   // TRUMP
+  '9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump': 'native',   // FARTCOIN
+  '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr': 'native',   // POPCAT
+  'MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5': 'native',   // MEW
+  'GbbesPbaYh5uiAZSYNXTc7w9jty1rpg3P9L4JeN4LkKc': 'bridged',  // TRX
+  'cbLTC4T5NpzSUtQ7ekgEMZGaUPVJY1ko6BUikqa4gGf': 'bridged',  // cbLTC
+  '6UpQcMAb5xMzxc7ZfPaVMgx3KqsvKZdT5U718BzD5We2': 'issuer',   // wXRP
+  'pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL': 'staked',   // pSOL
+  'KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS': 'native',   // KMNO
+  'DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R': 'bridged',  // DOGE
+  'cbADAmv9issuPfhFwyQG3xac4DGPd1LDSt1oz7vwJsg': 'bridged',  // cbADA
+};
+const tokenKindOf = (mint) => TOKEN_KINDS[mint] || null;
+// يُرجع 'issuer' أو 'bridged' فقط (الأنواع التي تستلزم إفصاحاً) وإلا null
+const tokenDisclosureOf = (mint) => { const k = tokenKindOf(mint); return (k === 'issuer' || k === 'bridged') ? k : null; };
+
+module.exports = { TOKEN_KINDS, tokenKindOf, tokenDisclosureOf, resolveSiteIcon, buildSiteList, toBaseUnits, friendlySendError, sessionAccounts, sessionMatchesActive, readVerify, extractWcUri, classifyMintSafety, topHoldersPct };

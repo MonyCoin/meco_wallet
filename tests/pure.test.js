@@ -3,7 +3,10 @@ const test   = require('node:test');
 const assert = require('node:assert/strict');
 const {
   toBaseUnits, friendlySendError, sessionMatchesActive, readVerify, extractWcUri, buildSiteList, resolveSiteIcon,
+  TOKEN_KINDS, tokenKindOf, tokenDisclosureOf,
 } = require('../services/pureHelpers');
+const fs = require('node:fs');
+const path = require('node:path');
 
 test('toBaseUnits: مبالغ معروفة كانت تفقد وحدة بسبب الفاصلة العائمة', () => {
   assert.equal(toBaseUnits(4.35, 9), 4350000000n);
@@ -186,4 +189,22 @@ test('topHoldersPct: معروض صفر أو مدخلات سيئة تُرجع nul
   assert.equal(topHoldersPct(['1'], '0'), null);
   assert.equal(topHoldersPct(['x'], '10'), null);
   assert.equal(topHoldersPct(null, '10'), null);
+});
+
+test('TOKEN_KINDS: كل عملة في guardedTokens مصنّفة بنوع صحيح ولا توجد تصنيفات زائدة', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'services', 'guardedTokens.js'), 'utf8');
+  const mints = [...src.matchAll(/mint:'([^']+)'/g)].map(m => m[1]).filter(m => m !== 'A5Ln25cfww33kfUSzBb89bMha7j1PnFQTy7H3FsQHN7W');
+  assert.ok(mints.length >= 27);
+  for (const m of mints) assert.ok(['native', 'staked', 'issuer', 'bridged'].includes(TOKEN_KINDS[m]), 'غير مصنّفة: ' + m);
+  assert.equal(Object.keys(TOKEN_KINDS).length, new Set(mints).size);
+});
+
+test('tokenDisclosureOf: الإفصاح للمجسّرة والمغلّفة فقط (الأصلية والتخزين السائل وغير المعروفة = null)', () => {
+  assert.equal(tokenDisclosureOf('LinkhB3afbBKb2EQQu7s7umdZceV3wcvAUJhQAfQ23L'), 'bridged');
+  assert.equal(tokenDisclosureOf('cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij'), 'issuer');
+  assert.equal(tokenDisclosureOf('jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL'), null);      // JTO أصلية
+  assert.equal(tokenDisclosureOf('mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So'), null);      // mSOL تخزين سائل
+  assert.equal(tokenDisclosureOf('A5Ln25cfww33kfUSzBb89bMha7j1PnFQTy7H3FsQHN7W'), null);      // MECO
+  assert.equal(tokenDisclosureOf(undefined), null);
+  assert.equal(tokenKindOf('x'), null);
 });

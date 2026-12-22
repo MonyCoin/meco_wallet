@@ -6,11 +6,15 @@ import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { getTokenSafety } from '../services/tokenSafetyService';
+import { tokenDisclosureOf } from '../services/pureHelpers';
 
 const C = {
   card: '#141414', card2: '#1E1E1E', text: '#F2F2F2', muted: '#8A8A8E', dim: '#5A5A5E',
-  ok: '#10B981', warn: '#F59E0B', bad: '#EF4444', neutral: '#CFCFCF',
+  ok: '#10B981', warn: '#F59E0B', bad: '#EF4444', neutral: '#CFCFCF', info: '#60A5FA', infoTxt: '#93C5FD',
 };
+
+// إفصاح مصدر العملة: 'bridged' (مجسّرة) أو 'issuer' (مغلّفة من جهة) — معلومة فقط ولا تغيّر الحكم
+const KIND_ICON = { bridged: 'git-network-outline', issuer: 'business-outline' };
 
 const useSafety = (mint) => {
   const [res, setRes] = useState(undefined);   // undefined = جارٍ التحميل، null = لا ينطبق
@@ -33,6 +37,7 @@ const verdictStyle = (verdict) => ({
 export default function TokenSafetyCard({ mint, variant = 'card' }) {
   const { t } = useTranslation();
   const res = useSafety(mint);
+  const kind = tokenDisclosureOf(mint);   // null للعملات الأصلية وغير المصنّفة
   if (res === null) return null;   // SOL الأصلية أو بلا عنوان عقد
 
   // ─── شريط التبديل ───────────────────────────────────────────────
@@ -62,6 +67,12 @@ export default function TokenSafetyCard({ mint, variant = 'card' }) {
             {t('safety_strip_label')} <Text style={{ color: v.color, fontWeight: '800' }}>{t(v.badge)}</Text>
           </Text>
         </View>
+        {!!kind && (
+          <View style={S.kindStrip}>
+            <Ionicons name={KIND_ICON[kind]} size={15} color={C.info} />
+            <Text style={S.kindStripTxt}>{t(`safety_kind_${kind}_short`)}</Text>
+          </View>
+        )}
         {res.verdict === 'danger' && (
           <View style={S.warnBox}>
             <Text style={S.warnTitle}>{t('safety_warn_title')}</Text>
@@ -129,6 +140,15 @@ export default function TokenSafetyCard({ mint, variant = 'card' }) {
       {row(t('safety_freeze'), t('safety_freeze_sub'), authVal(res.freezeActive), authColor(res.freezeActive))}
       {res.riskyExt.length > 0 && row(t('safety_ext'), t('safety_ext_sub'), `⚠ ${t('safety_active')}`, res.verdict === 'danger' ? C.bad : C.neutral)}
       {row(t('safety_conc'), t('safety_conc_sub'), res.concentration == null ? '—' : `${res.concentration.toFixed(res.concentration >= 10 ? 0 : 1)}%`, C.neutral)}
+      {!!kind && (
+        <View style={S.kindBox}>
+          <Ionicons name={KIND_ICON[kind]} size={20} color={C.info} style={{ marginTop: 2 }} />
+          <View style={{ flex: 1 }}>
+            <Text style={S.kindTitle}>{t(`safety_kind_${kind}_title`)}</Text>
+            <Text style={S.kindBody}>{t(`safety_kind_${kind}_body`)}</Text>
+          </View>
+        </View>
+      )}
       <Text style={S.note}>{t(noteKey)}</Text>
     </View>
   );
@@ -152,4 +172,9 @@ const S = StyleSheet.create({
   warnBox:  { backgroundColor: '#F59E0B14', borderWidth: 1, borderColor: '#F59E0B55', borderRadius: 12, padding: 12, marginTop: 8 },
   warnTitle:{ color: C.warn, fontSize: 13, fontWeight: '800' },
   warnBody: { color: '#D8D8D8', fontSize: 12, lineHeight: 20, marginTop: 4 },
+  kindBox:  { flexDirection: 'row', gap: 10, backgroundColor: '#60A5FA12', borderWidth: 1, borderColor: '#60A5FA44', borderRadius: 12, padding: 12, marginTop: 2, marginBottom: 8 },
+  kindTitle:{ color: C.infoTxt, fontSize: 13, fontWeight: '800' },
+  kindBody: { color: '#D0D0D0', fontSize: 12, lineHeight: 19, marginTop: 3 },
+  kindStrip:{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#60A5FA12', borderWidth: 1, borderColor: '#60A5FA33', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 9, marginTop: 6 },
+  kindStripTxt: { flex: 1, color: C.infoTxt, fontSize: 11.5 },
 });
