@@ -1,5 +1,6 @@
 // screens/MarketScreen.js
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { resolveTokenImage } from '../services/jupiterMarketService';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   Image, RefreshControl, ActivityIndicator,
@@ -368,7 +369,7 @@ const MarketHeroBanner = React.memo(({ token, primaryColor, onPress, onTrade }) 
       {/* المحتوى */}
       <View style={S.heroTop}>
         <View style={S.heroTitleRow}>
-          <TokenIconImg uri={token?.image} size={26} symbol="M" bg="rgba(255,255,255,0.08)" color="#FFF" />
+          <TokenIconImg uri={resolveTokenImage(token)} size={26} symbol="M" bg="rgba(255,255,255,0.08)" color="#FFF" />
           <Text style={S.heroTitle}>MECO</Text>
           <Text style={S.heroTitleSub}>/ USD</Text>
           <View style={S.heroLivePill}>
@@ -478,7 +479,7 @@ const TokenListItem = React.memo(({ token, onPress, onLongPress, isDark, primary
     >
       <View style={S.tokenLeft}>
         <View style={[S.tokenIcon, { backgroundColor:C.iconBg }]}>
-          <TokenIconImg uri={token.image} size={36} symbol={token.symbol} bg={C.iconBg} color={primaryColor} />
+          <TokenIconImg uri={resolveTokenImage(token)} size={36} symbol={token.symbol} bg={C.iconBg} color={primaryColor} />
         </View>
         <View>
           <View style={{ flexDirection:'row', alignItems:'center', gap:4 }}>
@@ -517,8 +518,8 @@ const GlobalMarketCard = ({ item, isDark, onPress }) => {
   const up     = change >= 0;
 
   const renderIcon = () => {
-    if (item.image) {
-      return <TokenIconImg uri={item.image} size={32} symbol={item.symbol} bg={C.border} color={C.text} />;
+    if (resolveTokenImage(item)) {
+      return <TokenIconImg uri={resolveTokenImage(item)} size={32} symbol={item.symbol} bg={C.border} color={C.text} />;
     }
     if (item.emoji) {
       return (
@@ -582,7 +583,7 @@ const CoinRow = React.memo(({ item, onPress, C }) => {
   return (
     <TouchableOpacity style={[S.coinRow, { borderBottomColor: C.border }]} onPress={() => onPress(item)} activeOpacity={0.7}>
       <Text style={[S.coinRank, { color: C.muted }]}>{item.rank || ''}</Text>
-      <TokenIconImg uri={item.image} size={36} symbol={item.symbol} bg={C.border} color={C.text} />
+      <TokenIconImg uri={resolveTokenImage(item)} size={36} symbol={item.symbol} bg={C.border} color={C.text} />
       <View style={{ flex: 1 }}>
         <Text style={[S.coinSym, { color: C.text }]} numberOfLines={1}>{item.symbol}</Text>
         <Text style={[S.coinName, { color: C.muted }]} numberOfLines={1}>{item.name}</Text>
@@ -603,7 +604,7 @@ const TradableCard = ({ token, isDark, primaryColor, onPress, onTrade, t }) => {
   return (
     <TouchableOpacity style={[S.tradeCard, { backgroundColor: C.card }]} onPress={onPress} activeOpacity={0.85}>
       <View style={S.tradeTop}>
-        <TokenIconImg uri={token.image} size={32} symbol={token.symbol} bg={C.border} color={C.text} />
+        <TokenIconImg uri={resolveTokenImage(token)} size={32} symbol={token.symbol} bg={C.border} color={C.text} />
         <Text style={[S.tradeChg, { color: up ? C.success : C.error }]}>{`${up ? '+' : ''}${change.toFixed(2)}%`}</Text>
       </View>
       <Text style={[S.extSym, { color: C.text }]} numberOfLines={1}>{token.symbol}</Text>
@@ -1048,7 +1049,7 @@ export default function MarketScreen() {
               <View style={[S.preview, { backgroundColor:C.bg, borderColor:C.border }]}>
                 <View style={S.previewTop}>
                   <View style={[S.previewIcon, { backgroundColor:primaryColor+'15' }]}>
-                    <TokenIconImg uri={previewToken.image} size={40} symbol={previewToken.symbol} bg={primaryColor+'15'} color={primaryColor} />
+                    <TokenIconImg uri={resolveTokenImage(previewToken)} size={40} symbol={previewToken.symbol} bg={primaryColor+'15'} color={primaryColor} />
                   </View>
                   <View style={{ flex:1 }}>
                     <Text style={[S.previewSym,  { color:C.text }]}>{previewToken.symbol}</Text>

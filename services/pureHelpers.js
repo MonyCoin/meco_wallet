@@ -148,7 +148,6 @@ function topHoldersPct(amounts, supply, n = 10) {
 // أي عملة تُضاف إلى guardedTokens.js يجب أن تُصنَّف هنا (يفحص ذلك اختبار آلي).
 const TOKEN_KINDS = {
   'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij': 'issuer',   // cbBTC
-  '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh': 'bridged',  // WBTC
   '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs': 'bridged',  // WETH
   '9gP2kCy3wA1ctvYWQk75guqXuHfrEomqydHLtcTCqiLa': 'bridged',  // WBNB
   'LinkhB3afbBKb2EQQu7s7umdZceV3wcvAUJhQAfQ23L': 'bridged',  // LINK

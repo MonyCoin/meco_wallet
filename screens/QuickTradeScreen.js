@@ -1,5 +1,6 @@
 // screens/QuickTradeScreen.js
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { resolveTokenImage } from '../services/jupiterMarketService';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
   Dimensions, ActivityIndicator, Platform, Image, SafeAreaView,
@@ -222,7 +223,7 @@ export default function QuickTradeScreen() {
         </TouchableOpacity>
 
         <View style={S.headerCenter}>
-          <SafeImage uri={token.image} size={26} />
+          <SafeImage uri={resolveTokenImage(token)} size={26} />
           <Text style={[S.headerSym, { color: C.text }]}>{token.symbol}</Text>
         </View>
 

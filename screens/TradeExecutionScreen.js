@@ -1,5 +1,6 @@
 // screens/TradeExecutionScreen.js
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { resolveTokenImage } from '../services/jupiterMarketService';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   SafeAreaView, ScrollView, Alert, ActivityIndicator,
@@ -128,7 +129,7 @@ export default function TradeExecutionScreen() {
         // ✅ حقن الأيقونات المُحدَّثة في قائمة عملات التسعير
         const enriched = QUOTE_TOKENS.map(qt => {
           const found = list.find(d => d.mint === qt.mint);
-          return { ...qt, image: found?.image || qt.image || null };
+          return { ...qt, image: resolveTokenImage(found) || resolveTokenImage(qt) || null };
         });
         setQuoteTokensList(enriched);
 
@@ -325,7 +326,7 @@ export default function TradeExecutionScreen() {
           </TouchableOpacity>
 
           <View style={S.headerCenter}>
-            <SafeImage uri={targetToken.image} size={22} />
+            <SafeImage uri={resolveTokenImage(targetToken)} size={22} />
             <Text style={[S.headerSym, { color: C.text }]}>
               {targetToken.symbol} / {quoteToken.symbol}
             </Text>
@@ -390,7 +391,7 @@ export default function TradeExecutionScreen() {
                 disabled={side === 'sell'}
                 activeOpacity={side === 'buy' ? 0.7 : 1}
               >
-                <SafeImage uri={inputToken.image} size={22} />
+                <SafeImage uri={resolveTokenImage(inputToken)} size={22} />
                 <Text style={[S.tokenPillTxt, { color: C.text }]}>{inputToken.symbol}</Text>
                 {side === 'buy' && <Ionicons name="chevron-down" size={13} color={C.muted} />}
               </TouchableOpacity>
@@ -439,7 +440,7 @@ export default function TradeExecutionScreen() {
                 disabled={side !== 'sell'}
                 activeOpacity={side === 'sell' ? 0.7 : 1}
               >
-                <SafeImage uri={outputToken.image} size={20} />
+                <SafeImage uri={resolveTokenImage(outputToken)} size={20} />
                 <Text style={[S.tokenPillTxt, { color: C.text }]}>{outputToken.symbol}</Text>
                 {side === 'sell' && <Ionicons name="chevron-down" size={13} color={C.muted} />}
               </TouchableOpacity>
@@ -534,7 +535,7 @@ export default function TradeExecutionScreen() {
                   if (side === 'buy') setAmount('');
                 }}
               >
-                <SafeImage uri={qt.image} size={32} />
+                <SafeImage uri={resolveTokenImage(qt)} size={32} />
                 <Text style={[S.quoteOptionTxt, { color: C.text }]}>{qt.symbol}</Text>
                 {qt.symbol === quoteToken.symbol && (
                   <Ionicons name="checkmark-circle" size={18} color={primaryColor} />

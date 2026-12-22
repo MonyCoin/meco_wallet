@@ -1,5 +1,6 @@
 // WalletScreen.js
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { resolveTokenImage } from '../services/jupiterMarketService';
 import {
   View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView,
   RefreshControl, TextInput, Modal, Dimensions, Animated,
@@ -587,7 +588,7 @@ export default function WalletScreen() {
           <View style={[styles.assetItem, { backgroundColor: colors.background }]}>
             <View style={styles.assetLeft}>
               <View style={[styles.assetIconContainer, { backgroundColor: isDark ? '#1E1E1E' : '#ECECF4' }]}>
-                <Image source={{ uri: item.image }} style={styles.assetIcon} />
+                <Image source={{ uri: resolveTokenImage(item) }} style={styles.assetIcon} />
                 {item.symbol === 'SOL' && (
                   <View style={[styles.badgeDot, { backgroundColor: '#14F195', borderColor: colors.background }]} />
                 )}
@@ -626,7 +627,7 @@ export default function WalletScreen() {
         onPress={() => handleOpenQuickTrade(item)}
         activeOpacity={0.85}
       >
-        <Image source={{ uri: item.image }} style={styles.tradeCardIcon} />
+        <Image source={{ uri: resolveTokenImage(item) }} style={styles.tradeCardIcon} />
         <Text style={[styles.tradeCardSymbol, { color: colors.text }]} numberOfLines={1}>
           {item.symbol}
         </Text>

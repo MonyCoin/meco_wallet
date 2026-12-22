@@ -1,5 +1,6 @@
 // SendScreen.js
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { resolveTokenImage } from '../services/jupiterMarketService';
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, Alert, Modal, FlatList, Image,
@@ -609,7 +610,7 @@ export default function SendScreen() {
       >
         <View style={styles.tokenItemContent}>
           <View style={[styles.tokenIconWrapper, { backgroundColor: colors.background }]}>
-            <Image source={{ uri: item.image }} style={styles.tokenIcon} />
+            <Image source={{ uri: resolveTokenImage(item) }} style={styles.tokenIcon} />
           </View>
           <View style={styles.tokenDetails}>
             <View style={styles.tokenTopRow}>
@@ -688,7 +689,7 @@ export default function SendScreen() {
               />
 
               <TouchableOpacity style={[styles.tokenSelectorPill, { backgroundColor: colors.background }]} onPress={handleOpenTokenModal}>
-                <Image source={{ uri: currentToken.image }} style={styles.selectedTokenIcon} />
+                <Image source={{ uri: resolveTokenImage(currentToken) }} style={styles.selectedTokenIcon} />
                 <Text style={[styles.tokenSymbolText, { color: colors.text }]}>{state.currency}</Text>
                 <Ionicons name="chevron-down" size={13} color={colors.textSecondary} />
               </TouchableOpacity>

@@ -194,7 +194,7 @@ test('topHoldersPct: معروض صفر أو مدخلات سيئة تُرجع nul
 test('TOKEN_KINDS: كل عملة في guardedTokens مصنّفة بنوع صحيح ولا توجد تصنيفات زائدة', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'services', 'guardedTokens.js'), 'utf8');
   const mints = [...src.matchAll(/mint:'([^']+)'/g)].map(m => m[1]).filter(m => m !== 'A5Ln25cfww33kfUSzBb89bMha7j1PnFQTy7H3FsQHN7W');
-  assert.ok(mints.length >= 27);
+  assert.ok(mints.length >= 26);
   for (const m of mints) assert.ok(['native', 'staked', 'issuer', 'bridged'].includes(TOKEN_KINDS[m]), 'غير مصنّفة: ' + m);
   assert.equal(Object.keys(TOKEN_KINDS).length, new Set(mints).size);
 });

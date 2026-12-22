@@ -1,5 +1,6 @@
 // screens/PortfolioScreen.js
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { resolveTokenImage } from '../services/jupiterMarketService';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   SafeAreaView, ActivityIndicator, RefreshControl,
@@ -272,8 +273,8 @@ export default function PortfolioScreen() {
                   activeOpacity={0.7}
                 >
                   <View style={[S.assetIcon, { backgroundColor: C.card }]}>
-                    {asset.image
-                      ? <Image source={{ uri: asset.image }} style={{ width:32, height:32, borderRadius:16 }} />
+                    {resolveTokenImage(asset)
+                      ? <Image source={{ uri: resolveTokenImage(asset) }} style={{ width:32, height:32, borderRadius:16 }} />
                       : <Text style={{ fontSize:14, fontWeight:'800', color: asset.color }}>{asset.symbol.charAt(0)}</Text>
                     }
                   </View>

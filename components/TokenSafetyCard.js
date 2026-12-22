@@ -34,6 +34,22 @@ const verdictStyle = (verdict) => ({
   danger: { color: C.bad,     icon: 'warning',          badge: 'safety_badge_danger' },
 }[verdict]);
 
+// مربع إفصاح للتنفيذ على نسخة مجسّرة/مغلّفة (شاشة تفاصيل العملات العالمية) — معلومة فقط
+export function BridgeNotice({ mint, symbol }) {
+  const { t } = useTranslation();
+  const kind = tokenDisclosureOf(mint);
+  if (!kind) return null;
+  return (
+    <View style={S.kindBox}>
+      <Ionicons name={KIND_ICON[kind]} size={20} color={C.info} style={{ marginTop: 2 }} />
+      <View style={{ flex: 1 }}>
+        <Text style={S.kindTitle}>{t(`bridge_notice_${kind}_title`, { symbol })}</Text>
+        <Text style={S.kindBody}>{t(`bridge_notice_${kind}_body`)}</Text>
+      </View>
+    </View>
+  );
+}
+
 export default function TokenSafetyCard({ mint, variant = 'card' }) {
   const { t } = useTranslation();
   const res = useSafety(mint);

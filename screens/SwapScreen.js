@@ -1,5 +1,6 @@
 // screens/SwapScreen.js
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { resolveTokenImage } from '../services/jupiterMarketService';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   SafeAreaView, ScrollView, Alert, ActivityIndicator,
@@ -436,7 +437,7 @@ export default function SwapScreen() {
                 onPress={() => { onSelect(item); onClose(); }}
               >
                 <View style={[styles.tokenIconWrapper, { backgroundColor: isDark ? '#1E1E1E' : '#ECECF4' }]}>
-                  <TokenImg uri={item.image} symbol={item.symbol} style={styles.tokenIcon} />
+                  <TokenImg uri={resolveTokenImage(item)} symbol={item.symbol} style={styles.tokenIcon} />
                 </View>
                 <View style={styles.tokenInfo}>
                   <Text style={[styles.tokenSymbolTxt, { color: colors.text }]}>{item.symbol}</Text>
@@ -523,7 +524,7 @@ export default function SwapScreen() {
                   style={[styles.tokenSelectorPill, { backgroundColor: colors.background }]}
                   onPress={() => setFromModalVisible(true)}
                 >
-                  <TokenImg uri={fromToken.image} symbol={fromToken.symbol} style={styles.tokenImage} />
+                  <TokenImg uri={resolveTokenImage(fromToken)} symbol={fromToken.symbol} style={styles.tokenImage} />
                   <Text style={[styles.tokenSelectorTxt, { color: colors.text }]}>{fromToken.symbol}</Text>
                   <Ionicons name="chevron-down" size={13} color={colors.textSecondary} />
                 </TouchableOpacity>
@@ -572,7 +573,7 @@ export default function SwapScreen() {
                   style={[styles.tokenSelectorPill, { backgroundColor: colors.background }]}
                   onPress={() => setToModalVisible(true)}
                 >
-                  <TokenImg uri={toToken.image} symbol={toToken.symbol} style={styles.tokenImage} />
+                  <TokenImg uri={resolveTokenImage(toToken)} symbol={toToken.symbol} style={styles.tokenImage} />
                   <Text style={[styles.tokenSelectorTxt, { color: colors.text }]}>{toToken.symbol}</Text>
                   <Ionicons name="chevron-down" size={13} color={colors.textSecondary} />
                 </TouchableOpacity>

@@ -1,5 +1,6 @@
 // screens/TokenDetailsScreen.js
 import React, { useEffect, useState, useCallback } from 'react';
+import { resolveTokenImage } from '../services/jupiterMarketService';
 import {
   View, Text, StyleSheet, TouchableOpacity, SafeAreaView,
   ScrollView, ActivityIndicator, Dimensions, Alert, Linking,
@@ -17,7 +18,7 @@ import { getFullChartData } from '../services/priceChartService';
 import { getSolBalance, getTokenBalance } from '../services/heliusService';
 import { CORE_TOKENS } from '../services/jupiterMarketService';
 import { WRAPPED_BY_COINGECKO_ID, GUARDED_TOKENS } from '../services/guardedTokens';
-import TokenSafetyCard from '../components/TokenSafetyCard';
+import TokenSafetyCard, { BridgeNotice } from '../components/TokenSafetyCard';
 
 const { width } = Dimensions.get('window');
 const WATCHLIST_KEY = '@meco_watchlist';
@@ -304,8 +305,8 @@ export default function TokenDetailsScreen() {
             <DirIcon name="arrow-back" size={18} color={C.text} />
           </TouchableOpacity>
           <View style={S.tokenHead}>
-            {token.image ? (
-              <Image source={{ uri:token.image }} style={S.tokenImg} />
+            {resolveTokenImage(token) ? (
+              <Image source={{ uri:resolveTokenImage(token) }} style={S.tokenImg} />
             ) : (
               <View style={[S.tokenImg, { backgroundColor:C.card2, alignItems:'center', justifyContent:'center' }]}>
                 <Text style={{ color:C.text, fontSize:14, fontWeight:'800' }}>{String(token.symbol || '?').charAt(0)}</Text>
@@ -385,6 +386,7 @@ export default function TokenDetailsScreen() {
             {tipOpen && !!wrappedTk && (
               <Text style={[S.tipTxt, { color:C.muted, backgroundColor:C.card2 }]}>{t('wrapped_trade_note')}</Text>
             )}
+            {!!asset && !!wrappedTk && <View style={{ marginTop:10 }}><BridgeNotice mint={tradeToken.mint} symbol={tradeToken.symbol} /></View>}
           </View>
         ) : (
           <View style={[S.followBox, { backgroundColor:C.card, borderColor:C.border }]}>

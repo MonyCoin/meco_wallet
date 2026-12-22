@@ -73,24 +73,32 @@ const fetchDexScreener = async (mints) => {
 };
 
 // ─── شعارات العملات الإضافية ───────────────────────────────────────────────────
+// القاعدة: العملة المغلّفة/المجسّرة تعرض شعار أصلها (BTC/ETH…) كما في شاشة العملات العالمية، فيتطابق الشعار في كل التطبيق.
 // المصدر الأول: CoinGecko (نفس مصدر شاشة العملات العالمية حيث تظهر كل الأيقونات)، والثاني DexScreener.
 // تُخزَّن وتُطبَّق على CORE_TOKENS حتى تظهر الأيقونات في كل الشاشات (التبديل، التداول السريع، المحفظة).
-const IMAGES_KEY = '@meco_token_images_v2';
+const IMAGES_KEY = '@meco_token_images_v3';
 const CG_IMAGE_IDS = {
-  cbBTC: ['coinbase-wrapped-btc', 'bitcoin'], WBTC: ['wrapped-bitcoin', 'bitcoin'], WETH: ['weth', 'ethereum'],
+  cbBTC: ['bitcoin', 'coinbase-wrapped-btc'], WETH: ['ethereum', 'weth'],
   WBNB: ['binancecoin'], LINK: ['chainlink'], UNI: ['uniswap'], AAVE: ['aave'], SHIB: ['shiba-inu'],
   PEPE: ['pepe'], ONDO: ['ondo-finance'], WLD: ['worldcoin-wld'], AVAX: ['avalanche-2'],
   JTO: ['jito-governance-token'], JitoSOL: ['jito-staked-sol'], mSOL: ['msol', 'marinade-staked-sol'],
   PYUSD: ['paypal-usd'], TRUMP: ['official-trump'], FARTCOIN: ['fartcoin'], POPCAT: ['popcat'],
   MEW: ['cat-in-a-dogs-world'],
-  TRX: ['tron'], cbLTC: ['coinbase-wrapped-ltc', 'litecoin'], wXRP: ['wrapped-xrp', 'ripple'],
+  TRX: ['tron'], cbLTC: ['litecoin', 'coinbase-wrapped-ltc'], wXRP: ['ripple', 'wrapped-xrp'],
   pSOL: ['phantom-staked-sol'], KMNO: ['kamino'],
-  DOGE: ['dogecoin'], cbADA: ['coinbase-wrapped-ada', 'cardano'],
+  DOGE: ['dogecoin'], cbADA: ['cardano', 'coinbase-wrapped-ada'],
 };
+// مصدر الشعار الواحد للعملات الموثّقة: عنوان العقد ← الرابط
+const IMG_BY_MINT = {};
 const applyImages = (map) => {
   for (const tk of CORE_TOKENS) {
-    if (tk.guarded && map[tk.mint]) tk.image = map[tk.mint];
+    if (tk.guarded && map[tk.mint]) { tk.image = map[tk.mint]; IMG_BY_MINT[tk.mint] = map[tk.mint]; }
   }
+};
+// يُستخدم في كل الشاشات بدل قراءة token.image مباشرة (النسخ المنسوخة من العملة قد تحمل شعاراً قديماً)
+export const resolveTokenImage = (tk) => {
+  if (!tk) return null;
+  return (tk.mint && IMG_BY_MINT[tk.mint]) || tk.image || null;
 };
 async function applyStoredImages() {
   try {

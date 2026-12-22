@@ -79,7 +79,7 @@
 ### 💸 إدارة الأصول
 
 - إرسال واستقبال MECO وجميع رموز SPL المدعومة على Solana.
-- **دعم 42 عملة رقمية قابلة للتداول والمبادلة** على شبكة Solana: 15 عملة أساسية (SOL وMECO وUSDT وUSDC وJUP وRAY وORCA وPYTH وHNT وBONK وWIF وBOME وPENGU وPUMP وRENDER) و**27 عملة عالمية** موثّقة (cbBTC وWBTC وWETH وWBNB وTRX وcbLTC وwXRP وDOGE وcbADA وLINK وUNI وAAVE وONDO وWLD وAVAX وJTO وKMNO وSHIB وPEPE وTRUMP وFARTCOIN وPOPCAT وMEW وPYUSD وJitoSOL وmSOL وpSOL).
+- **دعم 41 عملة رقمية قابلة للتداول والمبادلة** على شبكة Solana: 15 عملة أساسية (SOL وMECO وUSDT وUSDC وJUP وRAY وORCA وPYTH وHNT وBONK وWIF وBOME وPENGU وPUMP وRENDER) و**26 عملة عالمية** موثّقة (cbBTC وWETH وWBNB وTRX وcbLTC وwXRP وDOGE وcbADA وLINK وUNI وAAVE وONDO وWLD وAVAX وJTO وKMNO وSHIB وPEPE وTRUMP وFARTCOIN وPOPCAT وMEW وPYUSD وJitoSOL وmSOL وpSOL).
 - **حماية العملات العالمية:** كل عملة اختيرت بعد التحقق من جهة إصدارها وسيولتها وعنوان عقدها، وتُقرأ خاناتها العشرية من السلسلة قبل أي تبديل، ويظهر تحذير عند تأثير سعري أعلى من 2% ويُحجب التنفيذ فوق 5%.
 - **تطبيق للعملات الرقمية فقط:** لا أسهم ولا أسهم مرمّزة.
 - إدارة حسابات متعددة، لكل حساب رصيده وبياناته الخاصة.
