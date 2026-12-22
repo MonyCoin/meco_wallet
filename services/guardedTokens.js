@@ -2,7 +2,7 @@
 // عملات إضافية على سولانا (مغلّفة/مجسّرة أو سيولتها محدودة): يُقرأ عدد خاناتها العشرية من السلسلة
 // وتُطبَّق عليها حماية التأثير السعري (تحذير > 2%، حجب > 5%).
 export const GUARDED_TOKENS = [
-  { symbol:'cbBTC',   mint:'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij', name:'Coinbase Wrapped BTC',   dec:8, cg:'coinbase-wrapped-btc' },
+  { symbol:'cbBTC',   mint:'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij', name:'Coinbase Wrapped BTC',   dec:8, cg:'bitcoin' },
   { symbol:'WETH',    mint:'7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs', name:'Wrapped ETH (Wormhole)', dec:8, cg:'ethereum' },
   { symbol:'WBNB',    mint:'9gP2kCy3wA1ctvYWQk75guqXuHfrEomqydHLtcTCqiLa', name:'Wrapped BNB (Wormhole)', dec:8, cg:'binancecoin' },
   { symbol:'LINK',    mint:'LinkhB3afbBKb2EQQu7s7umdZceV3wcvAUJhQAfQ23L', name:'Chainlink',               dec:9, cg:'chainlink' },

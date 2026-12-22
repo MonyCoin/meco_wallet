@@ -208,3 +208,15 @@ test('tokenDisclosureOf: الإفصاح للمجسّرة والمغلّفة فق
   assert.equal(tokenDisclosureOf(undefined), null);
   assert.equal(tokenKindOf('x'), null);
 });
+
+test('guardedTokens: BTC وETH وBNB تُنفَّذ كل منها على نسخة واحدة مربوطة بمعرّف CoinGecko للأصل', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'services', 'guardedTokens.js'), 'utf8');
+  const cgOf = (sym) => (src.match(new RegExp("symbol:'" + sym + "'[^}]*cg:'([^']+)'")) || [])[1];
+  assert.equal(cgOf('cbBTC'), 'bitcoin');
+  assert.equal(cgOf('WETH'), 'ethereum');
+  assert.equal(cgOf('WBNB'), 'binancecoin');
+  for (const id of ['bitcoin', 'ethereum', 'binancecoin']) {
+    const n = [...src.matchAll(new RegExp("cg:'" + id + "'", 'g'))].length;
+    assert.equal(n, 1, id + ' يجب أن تكون له نسخة واحدة فقط');
+  }
+});
