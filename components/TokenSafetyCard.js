@@ -34,24 +34,10 @@ const verdictStyle = (verdict) => ({
   danger: { color: C.bad,     icon: 'warning',          badge: 'safety_badge_danger' },
 }[verdict]);
 
-// مربع إفصاح للتنفيذ على نسخة مجسّرة/مغلّفة (شاشة تفاصيل العملات العالمية) — معلومة فقط
-export function BridgeNotice({ mint, symbol }) {
+// symbol: يُمرَّر من صفحة الأصل العالمي فيصير العنوان "فحص نسخة سولانا المتداولة (SYMBOL)" مع جملة توضّح أن التنفيذ على هذه النسخة
+export default function TokenSafetyCard({ mint, variant = 'card', symbol = null }) {
   const { t } = useTranslation();
-  const kind = tokenDisclosureOf(mint);
-  if (!kind) return null;
-  return (
-    <View style={S.kindBox}>
-      <Ionicons name={KIND_ICON[kind]} size={20} color={C.info} style={{ marginTop: 2 }} />
-      <View style={{ flex: 1 }}>
-        <Text style={S.kindTitle}>{t(`bridge_notice_${kind}_title`, { symbol })}</Text>
-        <Text style={S.kindBody}>{t(`bridge_notice_${kind}_body`)}</Text>
-      </View>
-    </View>
-  );
-}
-
-export default function TokenSafetyCard({ mint, variant = 'card' }) {
-  const { t } = useTranslation();
+  const titleText = symbol ? t('safety_title_copy', { symbol }) : t('safety_title');
   const res = useSafety(mint);
   const kind = tokenDisclosureOf(mint);   // null للعملات الأصلية وغير المصنّفة
   if (res === null) return null;   // SOL الأصلية أو بلا عنوان عقد
@@ -105,7 +91,7 @@ export default function TokenSafetyCard({ mint, variant = 'card' }) {
       <View style={S.card}>
         <View style={S.hd}>
           <View style={S.ic}><ActivityIndicator size="small" color={C.muted} /></View>
-          <Text style={S.ttl}>{t('safety_title')}</Text>
+          <Text style={S.ttl}>{titleText}</Text>
         </View>
         <Text style={S.note}>{t('safety_loading')}</Text>
       </View>
@@ -117,7 +103,7 @@ export default function TokenSafetyCard({ mint, variant = 'card' }) {
         <View style={S.hd}>
           <View style={S.ic}><Ionicons name="shield-outline" size={20} color={C.muted} /></View>
           <View style={{ flex: 1 }}>
-            <Text style={S.ttl}>{t('safety_title')}</Text>
+            <Text style={S.ttl}>{titleText}</Text>
             <Text style={S.sub}>{t('safety_sub')}</Text>
           </View>
         </View>
@@ -145,7 +131,7 @@ export default function TokenSafetyCard({ mint, variant = 'card' }) {
       <View style={S.hd}>
         <View style={S.ic}><Ionicons name={v.icon} size={20} color={v.color} /></View>
         <View style={{ flex: 1 }}>
-          <Text style={S.ttl}>{t('safety_title')}</Text>
+          <Text style={S.ttl}>{titleText}</Text>
           <Text style={S.sub}>{t('safety_sub')}</Text>
         </View>
         <View style={[S.badge, { backgroundColor: v.color + '22' }]}>
@@ -165,6 +151,7 @@ export default function TokenSafetyCard({ mint, variant = 'card' }) {
           </View>
         </View>
       )}
+      {!!symbol && <Text style={S.note}>{t('safety_copy_note')}</Text>}
       <Text style={S.note}>{t(noteKey)}</Text>
     </View>
   );

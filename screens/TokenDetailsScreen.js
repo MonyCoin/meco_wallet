@@ -18,7 +18,7 @@ import { getFullChartData } from '../services/priceChartService';
 import { getSolBalance, getTokenBalance } from '../services/heliusService';
 import { CORE_TOKENS } from '../services/jupiterMarketService';
 import { WRAPPED_BY_COINGECKO_ID, GUARDED_TOKENS, CG_ID_BY_MINT } from '../services/guardedTokens';
-import TokenSafetyCard, { BridgeNotice } from '../components/TokenSafetyCard';
+import TokenSafetyCard from '../components/TokenSafetyCard';
 
 const { width } = Dimensions.get('window');
 const WATCHLIST_KEY = '@meco_watchlist';
@@ -217,7 +217,7 @@ export default function TokenDetailsScreen() {
     if (!isRefresh) setLoading(true);
     try {
       const [chartResult, meta] = await Promise.all([
-        getFullChartData(token.symbol, tf.days, token.mint, token.coingeckoId),
+        getFullChartData(token.symbol, tf.days, asset ? (tradeToken?.mint || null) : token.mint, token.coingeckoId),   // صفحة الأصل: عند فشل CoinGecko نرجع لشارت نسخة سولانا المتداولة
         fetchCoinMeta(token.symbol),
       ]);
       setMetadata(meta);
@@ -393,7 +393,6 @@ export default function TokenDetailsScreen() {
             {tipOpen && !!wrappedTk && (
               <Text style={[S.tipTxt, { color:C.muted, backgroundColor:C.card2 }]}>{t('wrapped_trade_note')}</Text>
             )}
-            {!!asset && !!wrappedTk && <View style={{ marginTop:10 }}><BridgeNotice mint={tradeToken.mint} symbol={tradeToken.symbol} /></View>}
           </View>
         ) : (
           <View style={[S.followBox, { backgroundColor:C.card, borderColor:C.border }]}>
@@ -550,6 +549,7 @@ export default function TokenDetailsScreen() {
 
         {/* ── فحص أمان العملة (عملات سولانا فقط) ── */}
         {!!token.mint && !token.isExternal && <TokenSafetyCard mint={token.mint} variant="card" />}
+        {!!asset && !!tradeToken?.mint && <TokenSafetyCard mint={tradeToken.mint} variant="card" symbol={tradeToken.symbol} />}
 
         {/* ── عنوان العقد (غير معروض للعملات الخارجية) ── */}
         {token.mint && !token.isExternal && (
