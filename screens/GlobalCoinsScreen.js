@@ -1,5 +1,5 @@
 // screens/GlobalCoinsScreen.js
-// شاشة "الأسواق العالمية": أكبر 100 عملة رقمية، بطلب واحد من CoinGecko.
+// شاشة "الأسواق العالمية": أكبر ~60 عملة نقيّة (بلا مشتقات ولا مكرّر) + المتداول عندنا، بطلب واحد من CoinGecko.
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, Image,

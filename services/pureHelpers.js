@@ -197,4 +197,18 @@ function swapGlobalRowsForTradable(rows, guarded, core) {
   });
 }
 
-module.exports = { swapGlobalRowsForTradable, TOKEN_KINDS, tokenKindOf, tokenDisclosureOf, resolveSiteIcon, buildSiteList, toBaseUnits, friendlySendError, sessionAccounts, sessionMatchesActive, readVerify, extractWcUri, classifyMintSafety, topHoldersPct };
+// تنقية قائمة العملات العالمية: نحذف المشتقات والمغلّفة المكرّرة والمستقرة (غير المتداولة عندنا)، ثم نقتصر على أكبر `limit` عملة.
+// العملات المتداولة عندنا (نسخة سولانا الحقيقية أو id ضمن keepIds) تبقى دائماً حتى لو خارج الحد.
+const NOISE_RE = /wrapped|staked|staking|bridged|restaked|liquid|binance-peg|steth|wsteth|weeth|rseth|ezeth|cbeth|reth|usdt0|usd0/i;
+const NOISE_IDS = new Set(['weth', 'wbnb', 'wrapped-bnb', 'wrapped-eeth', 'wrapped-steth', 'bridged-usdc-polygon-pos-bridge']);
+const isStableRow = (r) => r.current_price > 0.97 && r.current_price < 1.03 && Math.abs(r.price_change_percentage_24h || 0) < 1;
+function curateGlobalRows(rows, keepIds, limit) {
+  const keep = keepIds instanceof Set ? keepIds : new Set(keepIds || []);
+  const tradable = (r) => (r.mint && !String(r.mint).startsWith('external:')) || keep.has(r.id);
+  const clean = (rows || []).filter((r) =>
+    tradable(r) || !(NOISE_IDS.has(r.id) || NOISE_RE.test(r.id || '') || NOISE_RE.test(r.name || '') || isStableRow(r)));
+  if (!limit) return clean;
+  return clean.filter((r, i) => i < limit || tradable(r));
+}
+
+module.exports = { curateGlobalRows, swapGlobalRowsForTradable, TOKEN_KINDS, tokenKindOf, tokenDisclosureOf, resolveSiteIcon, buildSiteList, toBaseUnits, friendlySendError, sessionAccounts, sessionMatchesActive, readVerify, extractWcUri, classifyMintSafety, topHoldersPct };

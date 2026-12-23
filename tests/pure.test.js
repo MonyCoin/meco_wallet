@@ -1,7 +1,7 @@
 // tests/pure.test.js — يعمل بأداة Node المدمجة: node --test tests/
 const test   = require('node:test');
 const assert = require('node:assert/strict');
-const { swapGlobalRowsForTradable,
+const { curateGlobalRows, swapGlobalRowsForTradable,
   toBaseUnits, friendlySendError, sessionMatchesActive, readVerify, extractWcUri, buildSiteList, resolveSiteIcon,
   TOKEN_KINDS, tokenKindOf, tokenDisclosureOf,
 } = require('../services/pureHelpers');
@@ -249,4 +249,24 @@ test('swapGlobalRowsForTradable: BTC/ETH/BNB/LTC/XRP/ADA تُستبدل بنسخ
   assert.equal(out[3], rows[3]);               // LINK نفس الرمز: تبقى صفحة الأصل
   assert.equal(out[4], rows[4]);               // JTO أصلية على سولانا
   assert.ok(!out.some(r => r.symbol === 'BTC' || r.symbol === 'ETH'));
+});
+
+test('curateGlobalRows: تحذف المشتقات والمستقرة والمكرّر وتُبقي المتداول وتقتصر على الحد', () => {
+  const mk = (id, name, price, chg = 5, extra = {}) => ({ id, name, symbol: id.toUpperCase(), current_price: price, price_change_percentage_24h: chg, mint: 'external:' + id, ...extra });
+  const rows = [
+    mk('bitcoin-x', 'Alpha', 100),
+    mk('staked-ether', 'Lido Staked Ether', 1500),
+    mk('wrapped-bitcoin', 'Wrapped Bitcoin', 48000),
+    mk('weth', 'WETH', 1500),
+    mk('dai', 'Dai', 1.0, 0.1),
+    mk('beta', 'Beta', 50),
+    mk('gamma', 'Gamma', 40),
+    mk('cbBTC-row', 'Coinbase Wrapped BTC', 48000, 5, { mint: 'REALMINT' }),
+    mk('chainlink', 'Chainlink', 9),
+    mk('tail', 'Tail', 1),
+  ];
+  const out = curateGlobalRows(rows, new Set(['chainlink']), 3).map(r => r.id);
+  assert.deepEqual(out, ['bitcoin-x', 'beta', 'gamma', 'cbBTC-row', 'chainlink']);
+  assert.ok(!out.includes('staked-ether') && !out.includes('wrapped-bitcoin') && !out.includes('weth') && !out.includes('dai'));
+  assert.equal(curateGlobalRows(rows, new Set(), null).length, 6);   // بلا حدّ: التنقية فقط
 });
