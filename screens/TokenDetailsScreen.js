@@ -467,10 +467,11 @@ export default function TokenDetailsScreen() {
           <Text style={[S.secTitle, { color:C.text }]}>{t('ohlc_stats')}</Text>
           <View style={S.tileGrid}>
             {[
+              // الأعلى فوق الأدنى في عمود واحد، والافتتاح فوق الإغلاق في العمود الآخر
               { k:'ohlc_open',  v:fmtPrice(stats.open),    c:C.text    },
               { k:'ohlc_high',  v:fmtPrice(stats.high),    c:C.success },
-              { k:'ohlc_low',   v:fmtPrice(stats.low),     c:C.error   },
               { k:'ohlc_close', v:fmtPrice(stats.current), c:C.text    },
+              { k:'ohlc_low',   v:fmtPrice(stats.low),     c:C.error   },
             ].map(item => (
               <View key={item.k} style={[S.tile, { backgroundColor:C.card, borderColor:C.border }]}>
                 <Text style={[S.tileLabel, { color:C.muted }]} numberOfLines={1}>{t(item.k)}</Text>

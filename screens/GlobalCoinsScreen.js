@@ -1,39 +1,22 @@
 // screens/GlobalCoinsScreen.js
-// شاشة "الأسواق العالمية": أكبر ~60 عملة نقيّة (بلا مشتقات ولا مكرّر) + المتداول عندنا، بطلب واحد من CoinGecko.
+// شاشة "الأسواق العالمية": العملات المتداولة عندنا فقط (بنسخها المتداولة)، بطلب واحد من CoinGecko.
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, Image,
   FlatList, RefreshControl, ActivityIndicator, Platform,
 } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppStore } from '../store';
 import DirIcon from '../components/DirIcon';
 import { getGlobalMarketData } from '../services/marketOverviewService';
-import { WRAPPED_BY_COINGECKO_ID } from '../services/guardedTokens';
-import { CORE_TOKENS, ensureTokenImages, resolveTokenImage } from '../services/jupiterMarketService';
+import { ensureTokenImages, resolveTokenImage } from '../services/jupiterMarketService';
 
-// عملات سولانا الأساسية القابلة للتداول (معرّف CoinGecko) — تُعامل كالعملات المغلّفة في الشارة
-const CORE_TRADABLE_IDS = new Set(CORE_TOKENS.filter(tk => tk.swapAvailable && !tk.guarded).map(tk => tk.id));
-import { fetchCoinsMarkets, getCachedCoins, getCachedAt } from '../services/globalCoinsService';
+import { fetchTradableGlobal, getCachedTradable, getCachedTradableAt } from '../services/globalCoinsService';
 
 const PAGE_SIZE = 15;
-
-// الفئات (المعرّفات الرسمية في CoinGecko)
-const CATEGORIES = [
-  { id: 'all',                         k: 'cat_all' },
-  { id: 'meme-token',                  k: 'cat_meme' },
-  { id: 'layer-1',                     k: 'cat_l1' },
-  { id: 'decentralized-finance-defi',  k: 'cat_defi' },
-  { id: 'artificial-intelligence',     k: 'cat_ai' },
-  { id: 'stablecoins',                 k: 'cat_stable' },
-  { id: 'gaming',                      k: 'cat_gaming' },
-  { id: 'privacy',                     k: 'cat_privacy' },
-  { id: 'real-world-assets-rwa',       k: 'cat_rwa' },
-  { id: 'layer-2',                     k: 'cat_l2' },
-];
 
 const C = {
   bg: '#000000', card: '#141414', card2: '#1E1E1E',
@@ -74,22 +57,16 @@ const MoverCard = React.memo(({ coin, onPress }) => {
   );
 });
 
-const CoinRow = React.memo(({ coin, onPress, t, tick }) => {
+const CoinRow = React.memo(({ coin, pos, onPress, t, tick }) => {
   const up = coin.price_change_percentage_24h >= 0;
-  const tradable = !!WRAPPED_BY_COINGECKO_ID[coin.id] || CORE_TRADABLE_IDS.has(coin.id);
   return (
     <TouchableOpacity style={S.row} activeOpacity={0.7} onPress={() => onPress(coin)}>
-      <Text style={[S.rank, { color: C.muted }]}>{coin.rank || ''}</Text>
+      <Text style={[S.rank, { color: C.muted }]}>{pos}</Text>
       <CoinLogo uri={resolveTokenImage(coin)} symbol={coin.symbol} size={36} />
       <View style={S.rowInfo}>
         <Text style={[S.rowSym, { color: C.text }]} numberOfLines={1}>{coin.symbol}</Text>
         <View style={S.rowSubLine}>
           <Text style={[S.rowName, { color: C.muted }]} numberOfLines={1}>{coin.name}</Text>
-          {tradable && (
-            <View style={S.tradableBadge}>
-              <Text style={S.tradableTxt}>{t('wrapped_badge')}</Text>
-            </View>
-          )}
         </View>
       </View>
       <View style={S.rowEnd}>
@@ -102,7 +79,6 @@ const CoinRow = React.memo(({ coin, onPress, t, tick }) => {
 
 export default function GlobalCoinsScreen() {
   const navigation = useNavigation();
-  const route      = useRoute();
   const insets     = useSafeAreaInsets();
   const { t }      = useTranslation();
   const primary    = useAppStore(s => s.primaryColor || '#6C63FF');
@@ -113,32 +89,26 @@ export default function GlobalCoinsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error,      setError]      = useState(false);
   const [query,      setQuery]      = useState('');
-  const [cat,        setCat]        = useState(route.params?.category || 'all');
   const [visible,    setVisible]    = useState(PAGE_SIZE);
-  const [topCoins,   setTopCoins]   = useState([]);
   const [updatedAt,  setUpdatedAt]  = useState(null);
   const [imgTick,    setImgTick]    = useState(0);   // يُحدَّث بعد تحميل شعارات العملات المتداولة
   const mounted = useRef(true);
-  const catRef  = useRef(route.params?.category || 'all');   // الفئة الحالية — لتجاهل ردود الفئات السابقة المتأخرة
 
-  const load = useCallback(async (force = false, category = 'all') => {
+  const load = useCallback(async (force = false) => {
     try {
-      const rows = await fetchCoinsMarkets(category, 150, force);
-      if (!mounted.current || catRef.current !== category) return;
+      const rows = await fetchTradableGlobal(force);
+      if (!mounted.current) return;
       setCoins(rows);
-      if (category === 'all') setTopCoins(rows);
-      setUpdatedAt(getCachedAt(category, 150) || new Date());
+      setUpdatedAt(getCachedTradableAt() || new Date());
       setError(false);
     } catch (_) {
-      if (mounted.current && catRef.current === category) { setError(true); if (!getCachedCoins(category, 150)) setCoins([]); }
+      if (mounted.current) { setError(true); if (!getCachedTradable()) setCoins([]); }
     }
-    if (category === 'all') {
-      try {
-        const ov = await getGlobalMarketData();
-        if (mounted.current) setOverview(ov);
-      } catch (_) {}
-    }
-    if (mounted.current && catRef.current === category) { setLoading(false); setRefreshing(false); }
+    try {
+      const ov = await getGlobalMarketData();
+      if (mounted.current) setOverview(ov);
+    } catch (_) {}
+    if (mounted.current) { setLoading(false); setRefreshing(false); }
   }, []);
 
   useEffect(() => {
@@ -148,15 +118,12 @@ export default function GlobalCoinsScreen() {
   }, []);
 
   useEffect(() => {
-    catRef.current = cat;
-    setVisible(PAGE_SIZE);
-    setError(false);
-    const cached = getCachedCoins(cat, 150);
-    if (cached) { setCoins(cached); } else { setCoins([]); setLoading(true); }   // لا تُعرض أبداً عملات فئة أخرى
-    load(false, cat);
-  }, [cat, load]);
+    const cached = getCachedTradable();
+    if (cached) setCoins(cached); else setLoading(true);
+    load(false);
+  }, [load]);
 
-  const onRefresh = useCallback(() => { setRefreshing(true); load(true, cat); }, [load, cat]);
+  const onRefresh = useCallback(() => { setRefreshing(true); load(true); }, [load]);
 
   const openCoin = useCallback((coin) => {
     // العملة المتداولة (cbBTC...) تفتح صفحتها هي؛ الأصول الأخرى صفحة الأصل
@@ -165,10 +132,10 @@ export default function GlobalCoinsScreen() {
   }, [navigation]);
 
   const { gainers, losers } = useMemo(() => {
-    const pool = topCoins.slice(0, 100).filter(c => !isStable(c));
+    const pool = coins.filter(c => !isStable(c));
     const sorted = [...pool].sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h);
     return { gainers: sorted.slice(0, 3), losers: sorted.slice(-3).reverse() };
-  }, [topCoins]);
+  }, [coins]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -215,7 +182,7 @@ export default function GlobalCoinsScreen() {
         )}
       </View>
 
-      {!searching && cat === 'all' && topCoins.length > 0 && (
+      {!searching && coins.length > 0 && (
         <>
           <View style={[S.overview, { backgroundColor: C.card }]}>
             <View style={S.overviewRow}>
@@ -250,26 +217,7 @@ export default function GlobalCoinsScreen() {
         </>
       )}
 
-      <FlatList
-        data={CATEGORIES}
-        keyExtractor={c => c.id}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginTop: 16, marginHorizontal: -16 }}
-        contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
-        renderItem={({ item }) => {
-          const on = item.id === cat;
-          return (
-            <TouchableOpacity
-              style={[S.chip, { backgroundColor: on ? primary : C.card }]}
-              activeOpacity={0.8}
-              onPress={() => setCat(item.id)}
-            >
-              <Text style={[S.chipTxt, { color: on ? '#FFF' : C.muted }]}>{t(item.k)}</Text>
-            </TouchableOpacity>
-          );
-        }}
-      />
+      <View style={{ height: 16 }} />
       {coins.length > 0 && <Text style={[S.section, { color: C.text }]}>{t('gc_all')}</Text>}
     </View>
   );
@@ -295,7 +243,7 @@ export default function GlobalCoinsScreen() {
         <FlatList
           data={shown}
           keyExtractor={item => item.id}
-          renderItem={({ item }) => <CoinRow coin={item} onPress={openCoin} t={t} tick={imgTick} />}
+          renderItem={({ item, index }) => <CoinRow coin={item} pos={index + 1} onPress={openCoin} t={t} tick={imgTick} />}
           ListHeaderComponent={Header}
           ListFooterComponent={Footer}
           ListEmptyComponent={
@@ -354,14 +302,10 @@ const S = StyleSheet.create({
   rowSym:     { fontSize: 14, fontWeight: '800' },
   rowSubLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   rowName:    { fontSize: 11, flexShrink: 1 },
-  tradableBadge: { backgroundColor: 'rgba(16,185,129,0.12)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-  tradableTxt:   { color: C.success, fontSize: 10, fontWeight: '700' },
   rowEnd:     { alignItems: 'flex-end' },
   rowPrice:   { fontSize: 14, fontWeight: '700' },
   rowPct:     { fontSize: 12, fontWeight: '700', marginTop: 2 },
 
-  chip:    { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
-  chipTxt: { fontSize: 12, fontWeight: '700' },
   moreBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, marginBottom: 6 },
   moreTxt: { fontSize: 13, fontWeight: '700' },
 

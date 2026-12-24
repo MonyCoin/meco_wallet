@@ -20,7 +20,7 @@ import {
 import { getGlobalMarketData } from '../services/marketOverviewService';
 import { getForexRates } from '../services/marketDataService';
 import { getOHLCData } from '../services/priceChartService';
-import { fetchCoinsMarkets } from '../services/globalCoinsService';
+import { fetchTradableGlobal, MEME_SYMBOLS } from '../services/globalCoinsService';
 
 const REFRESH_MS    = 60000;
 
@@ -582,7 +582,7 @@ const CoinRow = React.memo(({ item, onPress, C }) => {
   const up = change >= 0;
   return (
     <TouchableOpacity style={[S.coinRow, { borderBottomColor: C.border }]} onPress={() => onPress(item)} activeOpacity={0.7}>
-      <Text style={[S.coinRank, { color: C.muted }]}>{item.rank || ''}</Text>
+      <Text style={[S.coinRank, { color: C.muted }]}>{item.pos ?? item.rank ?? ''}</Text>
       <TokenIconImg uri={resolveTokenImage(item)} size={36} symbol={item.symbol} bg={C.border} color={C.text} />
       <View style={{ flex: 1 }}>
         <Text style={[S.coinSym, { color: C.text }]} numberOfLines={1}>{item.symbol}</Text>
@@ -681,7 +681,7 @@ export default function MarketScreen() {
   const [previewToken, setPreviewToken] = useState(null);
   const [fetchErr,     setFetchErr]     = useState('');
   const [globalTop,    setGlobalTop]    = useState([]);
-  const [rails,        setRails]        = useState({ meme: [], ai: [] });
+  const [rails,        setRails]        = useState({ meme: [] });
   const [moversDir,    setMoversDir]    = useState('up');
   const [updatedAt,    setUpdatedAt]    = useState(null);
 
@@ -689,19 +689,12 @@ export default function MarketScreen() {
 
   const firstLoad = useRef(true);
 
-  // العملات العالمية (معاينة + صفوف التصنيفات) — طلبات مخزّنة مؤقتاً ومتتابعة لتخفيف الضغط على CoinGecko
+  // العملات العالمية المتداولة عندنا (معاينة + شريط الميم) — طلب واحد مخزّن مؤقتاً
   const fetchGlobal = async () => {
     try {
-      const rows = await fetchCoinsMarkets('all', 150);
-      setGlobalTop(rows.slice(0, 5));
-    } catch (_) {}
-    try {
-      const meme = await fetchCoinsMarkets('meme-token', 8);
-      setRails(r => ({ ...r, meme }));
-    } catch (_) {}
-    try {
-      const ai = await fetchCoinsMarkets('artificial-intelligence', 8);
-      setRails(r => ({ ...r, ai }));
+      const rows = await fetchTradableGlobal();
+      setGlobalTop(rows.slice(0, 5).map((r, i) => ({ ...r, pos: i + 1 })));   // ترقيم متسلسل 1..5 للعرض فقط
+      setRails({ meme: rows.filter(r => MEME_SYMBOLS.has(r.symbol)).slice(0, 8) });
     } catch (_) {}
   };
 
@@ -928,7 +921,7 @@ export default function MarketScreen() {
               </View>
             )}
 
-            {[['meme', 'rail_meme', 'meme-token'], ['ai', 'rail_ai', 'artificial-intelligence']].map(([k, titleKey, cat]) => (
+            {[['meme', 'rail_meme']].map(([k, titleKey]) => (
               <HorizontalMarketSection
                 key={k}
                 titleKey={titleKey}
@@ -939,7 +932,7 @@ export default function MarketScreen() {
                 t={t}
                 footer={
                   <MoreCard
-                    onPress={() => navigation.navigate('GlobalCoins', { category: cat })}
+                    onPress={() => navigation.navigate('GlobalCoins')}
                     primaryColor={primaryColor}
                     isDark={isDark}
                     t={t}

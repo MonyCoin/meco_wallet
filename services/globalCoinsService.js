@@ -1,12 +1,18 @@
 // services/globalCoinsService.js
-// قوائم العملات العالمية من CoinGecko (طلب مخزّن مؤقتاً يُشارَك بين شاشة السوق وشاشة الأسواق العالمية).
-import { GUARDED_TOKENS, WRAPPED_BY_COINGECKO_ID } from './guardedTokens';
+// شاشة العملات العالمية = العملات التي نتداولها داخل التطبيق فقط (بنسخها المتداولة). طلب واحد خفيف من CoinGecko بأسماء العملات (ids)،
+// مع حفظ آخر نتيجة ناجحة على الجهاز تُعرض إن تعذّر الطلب. لا عملات «للمتابعة فقط».
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { GUARDED_TOKENS } from './guardedTokens';
 import { CORE_TOKENS } from './jupiterMarketService';
-import { swapGlobalRowsForTradable, curateGlobalRows } from './pureHelpers';
+import { swapGlobalRowsForTradable } from './pureHelpers';
 
 const CACHE_MS = 60000;
-const CACHE = {};      // key -> { rows, ts }
-const PENDING = {};    // key -> Promise (يمنع تكرار الطلب نفسه في وقت واحد)
+const SAVED_KEY = '@meco_global_tradable_v1';
+let CACHE = null;        // { rows, ts }
+let PENDING = null;
+
+// عملات الميم عندنا (قائمة ثابتة) — لشريط الميم في شاشة السوق
+export const MEME_SYMBOLS = new Set(['TRUMP', 'FARTCOIN', 'POPCAT', 'MEW', 'DOGE', 'SHIB', 'PEPE', 'BONK', 'WIF', 'BOME', 'PENGU']);
 
 export const toAsset = (r) => ({
   id:          r.id,
@@ -24,47 +30,49 @@ export const toAsset = (r) => ({
   low:  r.low_24h  || 0,
 });
 
-export function getCachedCoins(category = 'all', perPage = 150) {
-  return CACHE[`${category}:${perPage}`]?.rows || null;
-}
-export function getCachedAt(category = 'all', perPage = 150) {
-  const ts = CACHE[`${category}:${perPage}`]?.ts;
-  return ts ? new Date(ts) : null;
-}
+// معرّفات CoinGecko للعملات المتداولة عندنا (عدا MECO والتخزين السائل الذي له شاشته)
+const tradableIds = () => Array.from(new Set([
+  ...GUARDED_TOKENS.map(g => g.cg).filter(Boolean),
+  ...CORE_TOKENS.filter(c => !c.guarded && c.symbol !== 'MECO' && c.id).map(c => c.id),
+]));
 
-export async function fetchCoinsMarkets(category = 'all', perPage = 150, force = false) {
-  const key = `${category}:${perPage}`;
-  const hit = CACHE[key];
-  if (!force && hit && Date.now() - hit.ts < CACHE_MS) return hit.rows;
-  if (PENDING[key]) return PENDING[key];
+export const getCachedTradable   = () => CACHE?.rows || null;
+export const getCachedTradableAt = () => (CACHE?.ts ? new Date(CACHE.ts) : null);
 
-  PENDING[key] = (async () => {
+export async function fetchTradableGlobal(force = false) {
+  if (!force && CACHE && Date.now() - CACHE.ts < CACHE_MS) return CACHE.rows;
+  if (PENDING) return PENDING;
+
+  PENDING = (async () => {
     try {
       const url =
         'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc'
-        + `&per_page=${perPage}&page=1&sparkline=false&price_change_percentage=24h`
-        + (category !== 'all' ? `&category=${category}` : '');
+        + `&ids=${encodeURIComponent(tradableIds().join(','))}&per_page=100&page=1&sparkline=false&price_change_percentage=24h`;
       // مهلة 15 ثانية: لا يبقى الطلب معلّقاً إن تأخر الخادم
       const ctrl  = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 15000);
-      let json;
       try {
         const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        json = await res.json();
+        const json = await res.json();
+        if (!Array.isArray(json) || !json.length) throw new Error('bad response');
+        const rows = swapGlobalRowsForTradable(json.map(toAsset), GUARDED_TOKENS, CORE_TOKENS);
+        CACHE = { rows, ts: Date.now() };
+        AsyncStorage.setItem(SAVED_KEY, JSON.stringify(CACHE)).catch(() => {});
+        return rows;
       } finally {
         clearTimeout(timer);
       }
-      if (!Array.isArray(json)) throw new Error('bad response');
-      // أنقى وأقل: نحذف المشتقات/المكرّر/المستقر، ونقتصر على الأكبر (60 للكل، 40 للفئات)، والمتداول عندنا يبقى دائماً
-      const keepIds = new Set([...CORE_TOKENS.map(c => c.id), ...Object.keys(WRAPPED_BY_COINGECKO_ID)]);
-      const limit   = perPage >= 100 ? (category === 'all' ? 60 : 40) : null;
-      const rows = curateGlobalRows(swapGlobalRowsForTradable(json.map(toAsset), GUARDED_TOKENS, CORE_TOKENS), keepIds, limit);
-      CACHE[key] = { rows, ts: Date.now() };
-      return rows;
+    } catch (e) {
+      // آخر نتيجة ناجحة محفوظة (بيانات حقيقية سابقة) بدل شاشة فارغة
+      if (!CACHE) {
+        try { const saved = JSON.parse((await AsyncStorage.getItem(SAVED_KEY)) || 'null'); if (saved?.rows?.length) CACHE = saved; } catch (_) {}
+      }
+      if (CACHE?.rows?.length) return CACHE.rows;
+      throw e;
     } finally {
-      delete PENDING[key];
+      PENDING = null;
     }
   })();
-  return PENDING[key];
+  return PENDING;
 }
